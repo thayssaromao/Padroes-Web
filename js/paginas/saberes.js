@@ -109,6 +109,9 @@ async function iniciarSaberes(raiz) {
             }
         ).join("");
         vazio.hidden = lista.length > 0;
+        vazio.textContent = busca.value.trim()
+            ? `Nenhuma técnica encontrada para “${busca.value.trim()}”. Ajuste a busca ou os filtros.`
+            : "Nenhuma técnica encontrada. Ajuste a busca ou os filtros.";
         raiz.querySelector("#saberes-contagem").textContent = lista.length
             ? `Exibindo ${inicio + 1} - ${Math.min(inicio + POR_PAGINA, lista.length)}`
                 + ` de ${lista.length} técnicas`
