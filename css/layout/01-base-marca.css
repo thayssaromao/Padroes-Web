@@ -31,8 +31,8 @@
 .marca__imagem {
     position: relative;
     display: inline-block;
-    width: 80px;
-    height: 56px;
+    width: 88px;
+    height: 62px;
     flex-shrink: 0;
 }
 

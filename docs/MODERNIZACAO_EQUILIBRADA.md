@@ -93,9 +93,12 @@ Os 16 pares principais calculados mantiveram contraste de texto acima de
 header/branco **9,76:1**. A borda de controle `#75877D` sobre branco tem
 **3,81:1**; os contornos suaves de cards são decorativos.
 
-O logo permanece byte a byte idêntico:
+Na época desta modernização, o logo estava byte a byte idêntico ao fornecido:
 `9953c3ab9ee8c16d660c20d4a287cc68fe96668c5179639d3543aaf2c5b0dabc` (SHA-256).
-Não foi editado, convertido, recortado ou substituído.
+Depois, para reduzir o peso da imagem (428 KB, 1254×1254px, exibida em 80×56px),
+`assets/logo.png` foi redimensionado para 320×320px, mantendo a proporção
+quadrada, o fundo transparente e o mesmo enquadramento. O arquivo passou a ter
+40 KB e o identificador de versão na URL foi atualizado para o novo hash.
 
 ## Limites e pendências preservadas
 

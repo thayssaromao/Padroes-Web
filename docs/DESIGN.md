@@ -1320,7 +1320,7 @@ Novo/Editar trabalho passa a usar checkboxes do componente compartilhado nos doi
 
 Páginas públicas e painéis usam o PNG fornecido em `assets/logo.png`, com
 identificador de versão na URL para atualizar o cache da imagem. A marca é
-apresentada em 80×56px, sobre base clara, preservando a legibilidade do texto
+apresentada em 88×62px, sobre base clara, preservando a legibilidade do texto
 cinza e as cores do arquivo original. O texto ao lado e o nome acessível do
 link identificam o produto como **Portal do Artesão**; a inscrição institucional
 embutida no PNG e os créditos do Liceu continuam preservados.
