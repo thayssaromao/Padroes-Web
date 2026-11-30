@@ -521,6 +521,51 @@ function iniciarCarrossel(carrossel) {
     }
 }
 
+/**
+ * Marcação do carrossel (§5.7) a partir de uma lista de fotos 4:3.
+ * Descrição vazia torna a imagem decorativa; o slide mantém "n de total".
+ * @param {Array<{src: string, alt: string}>} fotos
+ * @param {string} rotulo nome acessível do carrossel
+ * @returns {string}
+ */
+function criarCarrossel(fotos, rotulo) {
+    const total = fotos.length;
+    const oculto = total > 1 ? "" : " hidden";
+    const slides = fotos.map(function (foto, indice) {
+        return (
+            "<li class=\"carrossel__slide\" aria-roledescription=\"slide\""
+            + " aria-label=\"" + (indice + 1) + " de " + total + "\">"
+            + "<img src=\"" + escaparHtml(foto.src) + "\" alt=\""
+            + escaparHtml(foto.alt || "") + "\" width=\"1200\" height=\"900\""
+            + (indice === 0 ? "" : " loading=\"lazy\"") + "></li>"
+        );
+    }).join("");
+    const pontos = fotos.map(function (ignore, indice) {
+        return (
+            "<button type=\"button\" class=\"carrossel__ponto\""
+            + " aria-label=\"Ir para slide " + (indice + 1) + "\""
+            + (indice === 0 ? " aria-current=\"true\"" : "") + "></button>"
+        );
+    }).join("");
+    return (
+        "<section class=\"carrossel\" aria-roledescription=\"carrossel\""
+        + " aria-label=\"" + escaparHtml(rotulo) + "\">"
+        + "<div class=\"carrossel__janela\"><ul class=\"carrossel__trilho\">"
+        + slides + "</ul></div>"
+        + "<button type=\"button\" class=\"btn btn--icone carrossel__seta"
+        + " carrossel__seta--anterior\" aria-label=\"Slide anterior\""
+        + oculto + ">"
+        + icone("lucide:chevron-left") + "</button>"
+        + "<button type=\"button\" class=\"btn btn--icone carrossel__seta"
+        + " carrossel__seta--proxima\" aria-label=\"Próximo slide\""
+        + oculto + ">"
+        + icone("lucide:chevron-right") + "</button>"
+        + "<div class=\"carrossel__indicadores\"" + oculto + ">"
+        + pontos + "</div>"
+        + "</section>"
+    );
+}
+
 // ===== Modais (§8) =====
 
 /** @param {string} id id do <dialog> */
@@ -742,6 +787,7 @@ export {
     criarCardEstatistica,
     criarCardProduto,
     criarCardTecnica,
+    criarCarrossel,
     criarChips,
     criarDetalhesTrabalho,
     criarDialogo,

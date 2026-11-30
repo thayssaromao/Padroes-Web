@@ -824,5 +824,23 @@
   },
   "autenticacao": {
     "senhaArtesaoPadrao": "artesao123"
-  }
+  },
+  "carrossel": [
+    {
+      "src": "assets/img/carrossel/inicio-1.jpg",
+      "alt": "Artesã modelando uma peça de cerâmica"
+    },
+    {
+      "src": "assets/img/carrossel/inicio-2.jpg",
+      "alt": "Peças artesanais expostas em uma bancada"
+    },
+    {
+      "src": "assets/img/carrossel/inicio-3.jpg",
+      "alt": "Detalhe de um trabalho em crochê"
+    },
+    {
+      "src": "assets/img/carrossel/inicio-4.jpg",
+      "alt": "Oficina de artesanato no Liceu"
+    }
+  ]
 }

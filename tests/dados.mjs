@@ -305,3 +305,25 @@ test("envio valida todas as opções e exige ambos os grupos; rascunho aceita li
     assert.deepEqual(rascunho.categorias, []);
     assert.deepEqual(rascunho.tecnicas, []);
 });
+
+test("carrossel da Home usa as fotos padrão e só o Liceu salva de 1 a 6 fotos", async () => {
+    limpar();
+    const padrao = await dados.carregarCarrossel();
+    assert.equal(padrao.length, 4);
+    assert.ok(padrao.every(foto => foto.src.startsWith("assets/img/carrossel/")));
+    await entrarArtesao();
+    const recorte = {alt: "  Peça em cerâmica  ", src: "data:image/jpeg;base64,AAAA"};
+    await assert.rejects(dados.salvarCarrossel([recorte]), /conta autorizada/);
+    await entrarLiceu();
+    await assert.rejects(dados.salvarCarrossel([]), /de 1 a 6/);
+    await assert.rejects(dados.salvarCarrossel(Array(7).fill(recorte)), /de 1 a 6/);
+    await assert.rejects(dados.salvarCarrossel([{src: "javascript:alert(1)"}]), /inválida/);
+    await assert.rejects(dados.salvarCarrossel([{src: "assets/img/../../x.jpg"}]), /inválida/);
+    const salvas = await dados.salvarCarrossel([recorte, {src: padrao[0].src}]);
+    assert.deepEqual(salvas, [
+        {alt: "Peça em cerâmica", src: recorte.src},
+        {alt: "", src: padrao[0].src}
+    ]);
+    assert.deepEqual(await dados.carregarCarrossel(), salvas);
+    assert.deepEqual(await dados.carregarCarrosselPadrao(), padrao);
+});
