@@ -1,0 +1,70 @@
+<header class="painel-cabecalho">
+    <div class="painel-cabecalho__texto">
+        <div class="liceu-titulo-icone">
+            <iconify-icon icon="lucide:images" aria-hidden="true"></iconify-icon>
+            <h1>Carrossel da Home</h1>
+        </div>
+        <p>Escolha as fotos exibidas no topo da página inicial do Portal.</p>
+    </div>
+</header>
+
+<div class="liceu-carrossel">
+    <form class="liceu-carrossel__form" data-form-carrossel>
+        <section class="bloco-form" aria-labelledby="carrossel-fotos-titulo">
+            <header class="bloco-form__cabecalho bloco-form__cabecalho--secao">
+                <span class="bloco-form__icone"><iconify-icon icon="lucide:images" aria-hidden="true"></iconify-icon></span>
+                <div class="bloco-form__texto">
+                    <h2 id="carrossel-fotos-titulo" class="bloco-form__titulo">Fotos do carrossel</h2>
+                    <p class="bloco-form__descricao">De 1 a 6 fotos no formato 4:3. A ordem da lista é a ordem de exibição. A descrição ajuda quem usa leitor de tela; sem ela, a foto é tratada como decorativa.</p>
+                </div>
+            </header>
+
+            <!-- Preenchido via JS: uma linha por foto (miniatura, descrição e ações) -->
+            <ol class="carrossel-fotos" data-lista-fotos></ol>
+
+            <div class="carrossel-fotos__rodape">
+                <input type="file" id="carrossel-entrada" class="visualmente-oculto" aria-label="Selecionar foto para o carrossel" accept="image/png, image/jpeg" tabindex="-1" data-foto-entrada>
+                <button type="button" class="btn btn--secundario" data-adicionar-foto>
+                    <iconify-icon icon="lucide:plus" aria-hidden="true"></iconify-icon>
+                    Adicionar foto
+                </button>
+                <p id="carrossel-contador" class="campo__ajuda" aria-live="polite" data-contador>0 de 6 fotos</p>
+                <button type="button" class="btn btn--link" data-restaurar>
+                    <iconify-icon icon="lucide:rotate-ccw" aria-hidden="true"></iconify-icon>
+                    Restaurar fotos padrão
+                </button>
+            </div>
+        </section>
+
+        <p id="carrossel-feedback" role="alert" data-carrossel-feedback></p>
+        <div class="form-acoes">
+            <button type="button" class="btn btn--secundario" data-cancelar>Cancelar</button>
+            <button type="submit" class="btn btn--primario">
+                <iconify-icon icon="lucide:check" aria-hidden="true"></iconify-icon>
+                Salvar alterações
+            </button>
+        </div>
+    </form>
+
+    <aside class="previa-perfil previa-inicio" aria-labelledby="previa-inicio-titulo">
+        <div class="previa-perfil__cabecalho">
+            <iconify-icon icon="lucide:eye" aria-hidden="true"></iconify-icon>
+            <div>
+                <h2 id="previa-inicio-titulo">Pré-visualização da página inicial</h2>
+                <p>É assim que o topo da página inicial será exibido no Portal</p>
+            </div>
+        </div>
+        <div class="card previa-inicio__card">
+            <div class="previa-inicio__hero">
+                <div class="previa-inicio__texto">
+                    <p class="previa-inicio__titulo">Portal do Artesão</p>
+                    <p class="previa-inicio__apoio">Conheça os artesãos do Liceu, descubra peças únicas feitas à mão e aprenda sobre os saberes que mantêm vivo o ofício.</p>
+                    <span class="previa-inicio__botao" aria-hidden="true"></span>
+                    <span class="previa-inicio__botao previa-inicio__botao--secundario" aria-hidden="true"></span>
+                </div>
+                <!-- Preenchido via JS com criarCarrossel(), o mesmo da Home -->
+                <div data-previa-carrossel></div>
+            </div>
+        </div>
+    </aside>
+</div>

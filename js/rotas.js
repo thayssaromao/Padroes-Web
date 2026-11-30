@@ -148,6 +148,15 @@ const ROTAS = Object.freeze([
         titulo: "Publicações | Área do Liceu"
     },
     {
+        arquivo: "pages/painel-liceu/carrossel.html",
+        caminho: "/painel-liceu/carrossel",
+        icone: "lucide:images",
+        iniciar: pagina("./paginas/painel-liceu/index.js", "iniciarLiceuCarrossel"),
+        layout: "painel-liceu",
+        nome: "Carrossel da Home",
+        titulo: "Carrossel da Home | Área do Liceu"
+    },
+    {
         arquivo: "pages/painel-liceu/configuracoes.html",
         caminho: "/painel-liceu/configuracoes",
         icone: "lucide:settings",
