@@ -26,6 +26,10 @@
     .rodape__nav {
         flex-basis: 100%;
     }
+
+    .rodape__interno {
+        justify-content: center;
+    }
 }
 
 /* O menu completo precisa de espaço para todos os rótulos. */
@@ -86,6 +90,7 @@
 
     .rodape__interno {
         align-items: stretch;
+        justify-content: space-between;
         flex-wrap: nowrap;
         padding-block: 0;
     }
