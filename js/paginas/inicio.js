@@ -3,13 +3,17 @@
  * paginas/inicio.js — Home do portal (#/inicio).
  * Guia: docs/DESIGN.md.
  */
-import {carregarArtesaos} from "../dados.js";
+import {
+    carregarArtesaos,
+    carregarCarrossel
+} from "../dados.js";
 import {
     carregarVitrine,
     criarCardPublico,
     ligarFavoritos
 } from "./publico.js";
 import {
+    criarCarrossel,
     escaparHtml,
     iniciarCarrossel
 } from "../componentes.js";
@@ -106,6 +110,34 @@ async function preencherSecao(carga, lista, renderizar, falha) {
 }
 
 /**
+ * Troca as fotos estáticas da parcial pelas definidas no painel do Liceu.
+ * Em caso de falha, mantém o carrossel padrão da parcial.
+ * @param {HTMLElement} raiz
+ * @returns {Promise<void>}
+ */
+async function montarCarrossel(raiz) {
+    let carrossel = raiz.querySelector(".carrossel");
+    let fotos;
+    try {
+        fotos = await carregarCarrossel();
+    } catch (ignore) {
+        fotos = [];
+    }
+    if (fotos.length && carrossel.isConnected) {
+        carrossel.insertAdjacentHTML("afterend", criarCarrossel(
+            fotos,
+            carrossel.getAttribute("aria-label")
+        ));
+        const novo = carrossel.nextElementSibling;
+        carrossel.remove();
+        carrossel = novo;
+    }
+    if (carrossel.isConnected) {
+        iniciarCarrossel(carrossel);
+    }
+}
+
+/**
  * Liga a Home: carrossel, produtos em destaque e artesãos.
  * @param {HTMLElement} raiz o <main id="conteudo"> com a parcial
  * @returns {Promise<void>}
@@ -114,9 +146,9 @@ async function iniciarInicio(raiz) {
     const produtos = raiz.querySelector("#inicio-produtos");
     const artesaos = raiz.querySelector("#inicio-artesaos-lista");
 
-    iniciarCarrossel(raiz.querySelector(".carrossel"));
     ligarFavoritos(produtos);
     await Promise.all([
+        montarCarrossel(raiz),
         preencherSecao(
             carregarVitrine().then(function (vitrine) {
                 return vitrine.trabalhos;

@@ -645,12 +645,72 @@ async function excluirTrabalho(id) {
     gravarBase(base);
 }
 
+const MAXIMO_FOTOS_CARROSSEL = 6;
+const MAXIMO_ALT_CARROSSEL = 150;
+
+/** @returns {Promise<Array<{src: string, alt: string}>>} fotos padrão */
+async function carregarCarrosselPadrao() {
+    const banco = await carregarBanco();
+    return structuredClone(Array.isArray(banco.carrossel)
+        ? banco.carrossel : []);
+}
+
+/**
+ * Fotos do carrossel da Home: as salvas pelo Liceu ou as padrão.
+ * @returns {Promise<Array<{src: string, alt: string}>>}
+ */
+async function carregarCarrossel() {
+    const padrao = await carregarCarrosselPadrao();
+    const salvas = lerBase().carrossel;
+    return Array.isArray(salvas) && salvas.length
+        ? structuredClone(salvas) : padrao;
+}
+
+/** Aceita apenas recortes JPEG gerados no painel ou imagens do projeto. */
+function fotoCarrosselValida(foto) {
+    return Boolean(foto) && typeof foto.src === "string"
+        && (foto.src.startsWith("data:image/jpeg;base64,")
+            || /^assets\/img\/[\w\-\/]+\.(?:jpe?g|png)$/.test(foto.src))
+        && (foto.alt === undefined || typeof foto.alt === "string");
+}
+
+/**
+ * Salva as fotos do carrossel da Home (apenas o Liceu).
+ * @param {Array<{src: string, alt: string}>} fotos de 1 a 6, em ordem
+ * @returns {Promise<Array<{src: string, alt: string}>>}
+ */
+async function salvarCarrossel(fotos) {
+    exigirSessao("painel-liceu");
+    if (!Array.isArray(fotos) || fotos.length < 1
+            || fotos.length > MAXIMO_FOTOS_CARROSSEL) {
+        throw new Error("O carrossel deve ter de 1 a "
+            + MAXIMO_FOTOS_CARROSSEL + " fotos.");
+    }
+    if (!fotos.every(fotoCarrosselValida)) {
+        throw new Error("Há uma foto inválida no carrossel.");
+    }
+    const registro = fotos.map(function (foto) {
+        return {
+            alt: String(foto.alt ?? "").trim().slice(0, MAXIMO_ALT_CARROSSEL),
+            src: foto.src
+        };
+    });
+    const base = lerBase();
+    base.carrossel = registro;
+    gravarBase(base);
+    return structuredClone(registro);
+}
+
 export {
+    MAXIMO_ALT_CARROSSEL,
+    MAXIMO_FOTOS_CARROSSEL,
     atualizarStatusTrabalho,
     autenticar,
     buscarArtesao,
     carregarArtesaos,
     carregarBanco,
+    carregarCarrossel,
+    carregarCarrosselPadrao,
     carregarCategorias,
     carregarTrabalhos,
     carregarTecnicas,
@@ -664,6 +724,7 @@ export {
     formatarData,
     obterSessao,
     salvarArtesao,
+    salvarCarrossel,
     salvarSessao,
     salvarTrabalho,
     sessaoDemonstracao,

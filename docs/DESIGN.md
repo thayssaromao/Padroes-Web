@@ -447,7 +447,9 @@ Título `h2` à esquerda + link "Ver catálogo completo →" à direita (`.link-
 
 `<section class="carrossel" aria-roledescription="carrossel" aria-label="…">` contendo `ul.carrossel__trilho` > `li.carrossel__slide` (`aria-roledescription="slide"`, `aria-label="1 de 4"`), botões anterior/próximo (`.btn--icone` circulares sobre a imagem) e `div.carrossel__indicadores` com botões-ponto (`aria-label="Ir para slide 2"`, ativo com `aria-current="true"`).
 Animação: o trilho desliza com `transform: translateX(-n*100%)` + `transition: transform 500ms ease`. Avanço automático a cada 6s, com pausa temporária em hover/foco e controle Pausar/Retomar rotação. `prefers-reduced-motion` inicia em pausa persistente; retomada exige ação explícita. Controlado por `iniciarCarrossel(elemento)`.
-Proporção 16:7 no desktop, 4:3 no smartphone; raio `--raio-medio`.
+Proporção 16:7 no desktop, 4:3 no smartphone; raio `--raio-medio`. O carrossel do hero da Home (e sua prévia no painel) mantém 4:3 em todas as telas (`css/paginas/inicio.css`). A marcação pode ser gerada por `criarCarrossel(fotos, rotulo)` (`js/componentes.js`): com uma única foto, setas e indicadores ficam ocultos; descrição vazia gera `alt=""` (decorativa), mantendo o rótulo "n de total" do slide.
+
+O carrossel da Home usa as fotos de `carregarCarrossel()` (`js/dados.js`): as salvas pelo Liceu ou, na ausência delas, as padrão de `data/banco.json` (`carrossel`). O Liceu as edita na aba **Carrossel da Home** (`#/painel-liceu/carrossel`): de 1 a 6 fotos, ordem por botões subir/descer, descrição opcional e recorte obrigatório em 4:3 num modal (`.modal--recorte`: moldura `.recorte` arrastável por mouse, toque ou setas, zoom por controle deslizante, roda ou +/−). O recorte é exportado como JPEG 1200×900 (qualidade 0,8). As alterações só chegam à Home após "Salvar alterações"; "Restaurar fotos padrão" e "Cancelar" pedem confirmação quando há mudanças.
 
 ### 5.8 Busca e barra de filtros
 
@@ -510,6 +512,8 @@ Caixa `--cor-superficie-forte`, raio `--raio-medio`, ícone `lucide:info` grande
 ### 5.13 Pré-visualização do perfil — `.previa-perfil`
 
 Card de superfície turquesa suave com cabeçalho (olho + "Pré-visualização do perfil público"), contendo uma miniatura do card público (avatar, nome, chip, técnicas, bio, botão "Saber mais"). Atualiza em tempo real enquanto o artesão digita (função `atualizarPrevia`). Some abaixo de 1024px (vai para o fim do formulário).
+
+A variante `.previa-inicio` reaproveita o mesmo contêiner e cabeçalho na aba Carrossel da Home: o card mostra uma miniatura do hero (título, texto de apoio, formas dos dois botões sobre `--cor-editorial`) com o carrossel real gerado por `criarCarrossel`, atualizado a cada alteração da lista.
 
 ---
 
