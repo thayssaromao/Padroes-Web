@@ -126,7 +126,11 @@ function recortarImagem(imagem) {
         }
 
         moldura.addEventListener("pointerdown", function (evento) {
-            ponteiro = {id: evento.pointerId, x: evento.clientX, y: evento.clientY};
+            ponteiro = {
+                id: evento.pointerId,
+                x: evento.clientX,
+                y: evento.clientY
+            };
             moldura.setPointerCapture(evento.pointerId);
             moldura.classList.add("recorte--arrastando");
         });
