@@ -8,7 +8,7 @@
 import {
     criarChips,
     criarStatus,
-    escaparHtml
+    html
 } from "../../componentes.js";
 import {
     buscarArtesao,
@@ -30,21 +30,20 @@ async function verPerfilArtesao(id) {
     if (!artesao || !marco.isConnected) {
         return;
     }
-    dialogo(artesao.nome,
-        "<div class=\"perfil-consulta__identidade\">"
-        + `<img class="avatar" src="${escaparHtml(artesao.foto)}"`
-        + " alt=\"\" width=\"64\" height=\"64\"><div><p>"
-        + escaparHtml(artesao.empreendimento) + "</p>"
-        + "<p class=\"perfil-consulta__local\">"
-        + escaparHtml(artesao.cidade) + "</p></div></div>"
-        + criarChips(artesao.categorias.concat(artesao.tecnicas))
-        + "<p>" + escaparHtml(artesao.bio || "Perfil em elaboração.")
-        + "</p><section class=\"perfil-consulta__contato\" aria-label=\"Contato\">"
-        + "<h3>Contato</h3><p>"
-        + escaparHtml(artesao.email) + "</p><p>"
-        + escaparHtml(artesao.whatsapp || "WhatsApp não informado")
-        + "</p><p>" + escaparHtml(artesao.instagram || "") + "</p></section>",
-        "perfil");
+    dialogo(artesao.nome, html`${[
+        html`<div class="perfil-consulta__identidade">`,
+        html`<img class="avatar" src="${artesao.foto}" alt="" width="64"`,
+        html` height="64"><div>`,
+        html`<p>${artesao.empreendimento}</p>`,
+        html`<p class="perfil-consulta__local">${artesao.cidade}</p></div>`,
+        html`</div>`,
+        criarChips(artesao.categorias.concat(artesao.tecnicas)),
+        html`<p>${artesao.bio || "Perfil em elaboração."}</p>`,
+        html`<section class="perfil-consulta__contato" aria-label="Contato">`,
+        html`<h3>Contato</h3><p>${artesao.email}</p>`,
+        html`<p>${artesao.whatsapp || "WhatsApp não informado"}</p>`,
+        html`<p>${artesao.instagram || ""}</p></section>`
+    ]}`, "perfil");
 }
 
 async function editarArtesao(id) {
@@ -54,19 +53,20 @@ async function editarArtesao(id) {
         return;
     }
     const artesao = dados[0];
-    const modal = dialogo("Editar artesão", "<form>"
-        + campo("nome", "Nome completo *", artesao.nome, "text", true)
-        + campo("email", "E-mail *", artesao.email, "email", true)
-        + campo("empreendimento", "Empreendimento", artesao.empreendimento)
-        + campo("cidade", "Cidade", artesao.cidade)
-        + selecionarCampo("categorias", "Categorias (selecione uma ou mais)",
-            dados[1].categorias, artesao.categorias, true)
-        + selecionarCampo("tecnicas", "Técnicas (selecione uma ou mais)",
-            dados[1].tecnicas, artesao.tecnicas, true)
-        + areaTexto("bio", "História e apresentação", artesao.bio)
-        + campo("whatsapp", "WhatsApp", artesao.whatsapp, "tel")
-        + campo("instagram", "Instagram / Rede social", artesao.instagram)
-        + acoesFormulario() + "</form>");
+    const modal = dialogo("Editar artesão", html`<form>${[
+        campo("nome", "Nome completo *", artesao.nome, "text", true),
+        campo("email", "E-mail *", artesao.email, "email", true),
+        campo("empreendimento", "Empreendimento", artesao.empreendimento),
+        campo("cidade", "Cidade", artesao.cidade),
+        selecionarCampo("categorias", "Categorias (selecione uma ou mais)",
+            dados[1].categorias, artesao.categorias, true),
+        selecionarCampo("tecnicas", "Técnicas (selecione uma ou mais)",
+            dados[1].tecnicas, artesao.tecnicas, true),
+        areaTexto("bio", "História e apresentação", artesao.bio),
+        campo("whatsapp", "WhatsApp", artesao.whatsapp, "tel"),
+        campo("instagram", "Instagram / Rede social", artesao.instagram),
+        acoesFormulario()
+    ]}</form>`);
     ligarSalvar(modal, async function (campos) {
         if (!campos.nome.value.trim()) {
             throw new Error("Informe o nome do artesão.");
@@ -94,24 +94,27 @@ async function abrirMenuArtesao(id) {
         return;
     }
     const ativo = artesao.status === "ativo";
-    const modal = dialogo("Acesso de " + artesao.nome,
-        "<p>" + criarStatus(artesao.status) + "</p><p>"
-        + "Desativar o cadastro retira o perfil e os trabalhos do portal "
-        + "e impede novos acessos enquanto estiver inativo.</p>"
-        + "<div class=\"modal__acoes\"><button type=\"button\""
-        + " class=\"btn btn--secundario\" data-alterar-status>"
-        + (ativo ? "Desativar artesão" : "Ativar artesão") + "</button>"
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-senha>Redefinir senha</button></div>"
-        + "<p role=\"alert\" data-erro></p>");
+    const modal = dialogo("Acesso de " + artesao.nome, html`${[
+        html`<p>${criarStatus(artesao.status)}</p>`,
+        html`<p>Desativar o cadastro retira o perfil e os trabalhos do portal `,
+        html`e impede novos acessos enquanto estiver inativo.</p>`,
+        html`<div class="modal__acoes">`,
+        html`<button type="button" class="btn btn--secundario"`,
+        html` data-alterar-status>`,
+        html`${ativo ? "Desativar artesão" : "Ativar artesão"}</button>`,
+        html`<button type="button" class="btn btn--secundario"`,
+        html` data-senha>Redefinir senha</button>`,
+        html`</div><p role="alert" data-erro></p>`
+    ]}`);
     modal.querySelector("[data-alterar-status]").addEventListener(
         "click", function () {
             modal.close();
             const confirmar = dialogo(ativo ? "Desativar artesão?"
-                : "Ativar artesão?", "<form><p>"
-                + escaparHtml(artesao.nome) + "</p>"
-                + acoesFormulario(ativo ? "Desativar" : "Ativar")
-                + "</form>", "pequeno");
+                : "Ativar artesão?", html`${[
+                    html`<form><p>${artesao.nome}</p>`,
+                    acoesFormulario(ativo ? "Desativar" : "Ativar"),
+                    html`</form>`
+                ]}`, "pequeno");
             ligarSalvar(confirmar, async function () {
                 await salvarArtesao(Object.assign({}, artesao, {
                     status: ativo ? "inativo" : "ativo"
@@ -121,10 +124,11 @@ async function abrirMenuArtesao(id) {
     );
     modal.querySelector("[data-senha]").addEventListener("click", function () {
         modal.close();
-        const senha = dialogo("Redefinir senha provisória", "<form>"
-            + campo("senha", "Nova senha provisória *", "", "password", true)
-            + campo("confirmar", "Confirmar senha *", "", "password", true)
-            + acoesFormulario("Redefinir senha") + "</form>", "pequeno");
+        const senha = dialogo("Redefinir senha provisória", html`<form>${[
+            campo("senha", "Nova senha provisória *", "", "password", true),
+            campo("confirmar", "Confirmar senha *", "", "password", true),
+            acoesFormulario("Redefinir senha")
+        ]}</form>`, "pequeno");
         senha.querySelector("[name=senha]").minLength = 6;
         ligarSalvar(senha, async function (campos) {
             if (campos.senha.value !== campos.confirmar.value) {

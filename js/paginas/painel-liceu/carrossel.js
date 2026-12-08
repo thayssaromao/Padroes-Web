@@ -10,6 +10,7 @@ import {
     criarCarrossel,
     criarDialogo,
     escaparHtml,
+    html,
     icone,
     iniciarCarrossel,
     mostrarAviso,
@@ -41,27 +42,35 @@ function recortarImagem(imagem) {
     return new Promise(function (resolver) {
         const modal = criarDialogo(
             "Ajustar recorte",
-            "<p class=\"modal__descricao\" id=\"recorte-ajuda\">"
-            + "Arraste a imagem para posicioná-la e use o zoom para ajustar. "
-            + "No teclado, use as setas para mover e + ou − para o zoom. "
-            + "Só a área dentro da moldura aparece no carrossel.</p>"
-            + "<div class=\"recorte\" tabindex=\"0\" role=\"group\""
-            + " aria-roledescription=\"área de recorte\""
-            + " aria-label=\"Recorte 4:3 da foto\""
-            + " aria-describedby=\"recorte-ajuda\" data-recorte>"
-            + "<img class=\"recorte__imagem\" src=\""
-            + escaparHtml(imagem.src) + "\" alt=\"\" width=\""
-            + imagem.naturalWidth + "\" height=\"" + imagem.naturalHeight
-            + "\" draggable=\"false\"></div>"
-            + "<div class=\"campo recorte__zoom\">"
-            + "<label for=\"recorte-zoom\" class=\"campo__rotulo\">Zoom</label>"
-            + "<input type=\"range\" id=\"recorte-zoom\" min=\"1\" max=\""
-            + ZOOM_MAXIMO + "\" step=\"0.05\" value=\"1\" data-zoom></div>",
-            "<button type=\"button\" class=\"btn btn--secundario\""
-            + " data-fechar-modal>Cancelar</button>"
-            + "<button type=\"button\" class=\"btn btn--primario\""
-            + " data-aplicar-recorte>" + icone("lucide:crop")
-            + "Usar recorte</button>"
+            html`${[
+                html`<p class="modal__descricao" id="recorte-ajuda">`,
+                html`Arraste a imagem para posicioná-la e use o zoom para`,
+                html` ajustar. `,
+                html`No teclado, use as setas para mover e + ou − para o zoom.`,
+                html` `,
+                html`Só a área dentro da moldura aparece no carrossel.</p>`,
+                html`<div class="recorte" tabindex="0" role="group"`,
+                html` aria-roledescription="área de recorte"`,
+                html` aria-label="Recorte 4:3 da foto"`,
+                html` aria-describedby="recorte-ajuda" data-recorte>`,
+                html`<img class="recorte__imagem" src="${imagem.src}" alt=""`,
+                html` width="${imagem.naturalWidth}"`,
+                html` height="${imagem.naturalHeight}" draggable="false">`,
+                html`</div>`,
+                html`<div class="campo recorte__zoom">`,
+                html`<label for="recorte-zoom" class="campo__rotulo">Zoom`,
+                html`</label>`,
+                html`<input type="range" id="recorte-zoom" min="1"`,
+                html` max="${ZOOM_MAXIMO}" step="0.05" value="1" data-zoom>`,
+                html`</div>`
+            ]}`,
+            html`${[
+                html`<button type="button" class="btn btn--secundario"`,
+                html` data-fechar-modal>Cancelar</button>`,
+                html`<button type="button" class="btn btn--primario"`,
+                html` data-aplicar-recorte>`,
+                html`${icone("lucide:crop")}Usar recorte</button>`
+            ]}`
         );
         modal.classList.add("modal--recorte");
         const moldura = modal.querySelector("[data-recorte]");

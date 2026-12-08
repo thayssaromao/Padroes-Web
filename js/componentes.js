@@ -52,13 +52,74 @@ function escaparHtml(texto) {
 }
 
 /**
+ * Pedaços de HTML montados pelo template `html`, que já escapou os dados.
+ * Só este módulo marca um valor como seguro, então não dá para "fingir"
+ * um HtmlSeguro de fora. Ao ser concatenado com uma string, o valor vira o
+ * próprio HTML (toString).
+ * @typedef {{toString: function(): string}} HtmlSeguro
+ */
+const htmlSeguro = new WeakSet();
+
+/** @returns {HtmlSeguro} */
+function marcarSeguro(texto) {
+    const valor = Object.freeze({
+        toString: function () {
+            return texto;
+        }
+    });
+    htmlSeguro.add(valor);
+    return valor;
+}
+
+/**
+ * Converte um valor para HTML: HtmlSeguro entra como está, listas são
+ * juntadas e qualquer outra coisa é escapada (vira texto).
+ * @param {*} valor
+ * @returns {string}
+ */
+function paraHtml(valor) {
+    if (htmlSeguro.has(valor)) {
+        return String(valor);
+    }
+    if (Array.isArray(valor)) {
+        return valor.map(paraHtml).join("");
+    }
+    if (valor === null || valor === undefined || valor === false) {
+        return "";
+    }
+    return escaparHtml(valor);
+}
+
+/**
+ * Template para montar HTML sem risco de XSS. Todo valor dentro de ${...}
+ * é escapado, a não ser que já seja um HtmlSeguro (outro html`...`,
+ * icone(), criarStatus()...). Exemplo:
+ *
+ *     html`<p>${artesao.nome}</p>${icone("lucide:user")}`
+ *
+ * Se o nome for "<script>", ele aparece como texto na tela.
+ * Valores null, undefined e false não aparecem.
+ * @returns {HtmlSeguro}
+ */
+function html(partes, ...valores) {
+    let texto = partes[0];
+    valores.forEach(function (valor, indice) {
+        texto += paraHtml(valor) + partes[indice + 1];
+    });
+    return marcarSeguro(texto);
+}
+
+/**
  * Ícone Iconify decorativo.
  * @param {string} nome ex.: "lucide:house"
- * @returns {string}
+ * @returns {HtmlSeguro}
  */
 function icone(nome) {
     const padrao = ICONES_PADRAO[nome] || nome;
-    return `<iconify-icon icon="${escaparHtml(padrao)}" aria-hidden="true" noobserver></iconify-icon>`;
+    return html`${[
+        html`<iconify-icon icon="${padrao}" aria-hidden="true" noobserver>`,
+        html`</iconify-icon>`
+    ]}`;
 }
 
 /**
@@ -84,14 +145,14 @@ function classificacoesDoTrabalho(trabalho) {
 /**
  * Badge de status (§5.4).
  * @param {string} status chave de STATUS
- * @returns {string}
+ * @returns {HtmlSeguro}
  */
 function criarStatus(status) {
     const info = STATUS[status] ?? {icone: "lucide:circle", texto: status};
-    return (
-        `<span class="status" data-status="${escaparHtml(status)}">`
-        + icone(info.icone) + escaparHtml(info.texto) + "</span>"
-    );
+    return html`${[
+        html`<span class="status" data-status="${status}">`,
+        html`${icone(info.icone)}${info.texto}</span>`
+    ]}`;
 }
 
 /** Registro semântico: a mesma ação mantém o mesmo ícone em toda a UI. */
@@ -133,7 +194,7 @@ function iconeAcao(texto) {
 /** Texto deve ser explícito: o helper nunca troca o nome de uma ação. */
 function conteudoAcao(texto) {
     const nome = iconeAcao(texto);
-    return (nome ? icone(nome) : "") + escaparHtml(texto);
+    return html`${nome && icone(nome)}${texto}`;
 }
 
 /** A mesma categoria/técnica conserva sua cor em cards, filtros e painéis. */
@@ -221,20 +282,21 @@ function prepararAcoes(raiz) {
 
 /** Campo reutilizável para senhas provisórias e suas confirmações. */
 function criarCampoSenha(id, nome, rotulo, obrigatorio = false) {
-    return (
-        "<div class=\"campo\"><label class=\"campo__rotulo\" for=\""
-        + escaparHtml(id) + "\">" + escaparHtml(rotulo) + "</label>"
-        + "<div class=\"campo__grupo\">" + icone("lucide:lock")
-        + "<input class=\"campo__entrada campo__entrada--senha\" id=\""
-        + escaparHtml(id) + "\" name=\"" + escaparHtml(nome)
-        + "\" type=\"password\" autocomplete=\"new-password\" minlength=\"6\""
-        + (obrigatorio ? " required" : "") + ">"
-        + "<button type=\"button\" class=\"btn btn--icone\""
-        + " data-alternar-senha=\"" + escaparHtml(id)
-        + "\" aria-label=\"Mostrar senha\" title=\"Mostrar senha\""
-        + " aria-pressed=\"false\">" + icone("lucide:eye-off")
-        + "</button></div></div>"
-    );
+    // Uma lista de pedaços html`` vira um HtmlSeguro só.
+    return html`${[
+        html`<div class="campo"><label class="campo__rotulo"`,
+        html` for="${id}">${rotulo}</label>`,
+        html`<div class="campo__grupo">${icone("lucide:lock")}`,
+        html`<input class="campo__entrada campo__entrada--senha" id="${id}"`,
+        html` name="${nome}"`,
+        html` type="password" autocomplete="new-password"`,
+        html` minlength="6"${obrigatorio && html` required`}>`,
+        html`<button type="button" class="btn btn--icone"`,
+        html` data-alternar-senha="${id}"`,
+        html` aria-label="Mostrar senha" title="Mostrar senha"`,
+        html` aria-pressed="false">`,
+        html`${icone("lucide:eye-off")}</button></div></div>`
+    ]}`;
 }
 
 /** Conteúdo compartilhado de visualização e análise de trabalhos. */
@@ -242,10 +304,12 @@ function criarDetalhesTrabalho(trabalho) {
     const imagens = trabalho.imagens && trabalho.imagens.length
         ? trabalho.imagens : ["assets/img/avatar-padrao.jpg"];
     const galeria = imagens.map(function (imagem, indice) {
-        return "<img src=\"" + escaparHtml(imagem) + "\" alt=\""
-            + escaparHtml(trabalho.titulo) + " — foto " + (indice + 1)
-            + "\" width=\"640\" height=\"480\" loading=\"lazy\">";
-    }).join("");
+        return html`${[
+            html`<img src="${imagem}"`,
+            html` alt="${trabalho.titulo} — foto ${indice + 1}"`,
+            html` width="640" height="480" loading="lazy">`
+        ]}`;
+    });
     const preco = trabalho.preco === null || trabalho.preco === undefined
         ? "Sob consulta" : Number(trabalho.preco).toLocaleString(
             "pt-BR", {currency: "BRL", style: "currency"}
@@ -255,34 +319,38 @@ function criarDetalhesTrabalho(trabalho) {
         ["ruler", "Dimensões", trabalho.dimensoes || "Não informado"],
         ["banknote", "Preço", preco]
     ];
-    return (
-        "<div class=\"detalhe-trabalho\"><div class=\"detalhe-trabalho__galeria\""
-        + " role=\"group\" aria-label=\"Imagens do trabalho\">" + galeria
-        + "</div><div class=\"pilha\"><p class=\"linha\">"
-        + icone("lucide:user") + "<strong>Artesão</strong> "
-        + escaparHtml(trabalho.artesaoNome || "Não informado") + "</p>"
-        + "<p>" + criarStatus(trabalho.status) + "</p>"
-        + criarChips(classificacoesDoTrabalho(trabalho))
-        + "<div class=\"pilha\"><h3>Descrição</h3><p>"
-        + escaparHtml(trabalho.descricao || "Não informada") + "</p></div>"
-        + "<dl class=\"detalhe-trabalho__metadados\">"
-        + dados.map(function (item) {
-            return "<div><dt>" + icone("lucide:" + item[0])
-                + escaparHtml(item[1]) + "</dt><dd>"
-                + escaparHtml(item[2]) + "</dd></div>";
-        }).join("") + "</dl></div></div>"
-    );
+    const metadados = dados.map(function (item) {
+        return html`${[
+            html`<div><dt>${icone("lucide:" + item[0])}${item[1]}</dt>`,
+            html`<dd>${item[2]}</dd></div>`
+        ]}`;
+    });
+    return html`${[
+        html`<div class="detalhe-trabalho">`,
+        html`<div class="detalhe-trabalho__galeria"`,
+        html` role="group" aria-label="Imagens do trabalho">${galeria}</div>`,
+        html`<div class="pilha"><p class="linha">${icone("lucide:user")}`,
+        html`<strong>Artesão</strong> `,
+        html`${trabalho.artesaoNome || "Não informado"}</p>`,
+        html`<p>${criarStatus(trabalho.status)}</p>`,
+        criarChips(classificacoesDoTrabalho(trabalho)),
+        html`<div class="pilha"><h3>Descrição</h3>`,
+        html`<p>${trabalho.descricao || "Não informada"}</p></div>`,
+        html`<dl class="detalhe-trabalho__metadados">${metadados}</dl></div>`,
+        html`</div>`
+    ]}`;
 }
 
 /**
  * Lista de chips estáticos (§5.3).
  * @param {string[]} itens
- * @returns {string}
+ * @returns {HtmlSeguro}
  */
 function criarChips(itens) {
-    return "<ul class=\"chips\">" + itens.map(function (item) {
-        return `<li class="chip" data-cor="${corChip(item)}">${escaparHtml(item)}</li>`;
-    }).join("") + "</ul>";
+    const chips = itens.map(function (item) {
+        return html`<li class="chip" data-cor="${corChip(item)}">${item}</li>`;
+    });
+    return html`<ul class="chips">${chips}</ul>`;
 }
 
 /**
@@ -291,7 +359,8 @@ function criarChips(itens) {
  * @param {object} [opcoes]
  * @param {boolean} [opcoes.favorito=true] mostra o botão de favorito
  * @param {boolean} [opcoes.status=false] mostra o badge de status
- * @param {string} [opcoes.acoes=""] HTML extra no rodapé do card
+ * @param {HtmlSeguro} [opcoes.acoes] HTML extra no rodapé do card, montado
+ *     com html``. Uma string comum aparece como texto.
  * @param {string} [opcoes.href] link do título
  * @returns {string}
  */
@@ -311,9 +380,10 @@ function criarCardProduto(trabalho, opcoes = {}) {
         ? "<p>" + criarStatus(trabalho.status) + "</p>"
         : ""
     );
+    // Texto comum em opcoes.acoes é escapado; HTML precisa vir de html``.
     const acoes = (
         opcoes.acoes
-        ? `<div class="card-produto__acoes">${opcoes.acoes}</div>`
+        ? html`<div class="card-produto__acoes">${opcoes.acoes}</div>`
         : ""
     );
     const imagem = escaparHtml(
@@ -620,7 +690,14 @@ function prepararModais(raiz) {
     });
 }
 
-/** Cria conteúdo variável na anatomia compartilhada dos modais. */
+/**
+ * Cria conteúdo variável na anatomia compartilhada dos modais.
+ * @param {string} titulo texto do título (sempre escapado)
+ * @param {HtmlSeguro} corpo conteúdo montado com html``
+ * @param {HtmlSeguro} [acoes] botões do rodapé, montados com html``
+ * @param {object} [opcoes] {raiz, tamanho}
+ * @returns {HTMLDialogElement}
+ */
 function criarDialogo(titulo, corpo, acoes = "", opcoes = {}) {
     const raiz = opcoes.raiz || document.getElementById("conteudo");
     const modal = document.createElement("dialog");
@@ -629,14 +706,15 @@ function criarDialogo(titulo, corpo, acoes = "", opcoes = {}) {
     modal.id = id;
     modal.className = "modal modal--" + (opcoes.tamanho || "medio");
     modal.setAttribute("aria-labelledby", id + "-titulo");
-    modal.innerHTML = (
-        "<button type=\"button\" class=\"modal__fechar\""
-        + " aria-label=\"Fechar\">" + icone("lucide:circle-x")
-        + "</button><h2 class=\"modal__titulo\" id=\"" + id + "-titulo\">"
-        + escaparHtml(titulo) + "</h2><div class=\"modal__corpo\">"
-        + corpo + "</div>"
-        + (acoes ? "<div class=\"modal__acoes\">" + acoes + "</div>" : "")
-    );
+    // corpo e acoes só entram como HTML se vierem de html``. Uma string
+    // comum é escapada, então um dado esquecido sem escape não vira XSS.
+    modal.innerHTML = html`${[
+        html`<button type="button" class="modal__fechar" aria-label="Fechar">`,
+        html`${icone("lucide:circle-x")}</button>`,
+        html`<h2 class="modal__titulo" id="${id}-titulo">${titulo}</h2>`,
+        html`<div class="modal__corpo">${corpo}</div>`,
+        acoes && html`<div class="modal__acoes">${acoes}</div>`
+    ]}`;
     raiz.append(modal);
     prepararModais(raiz);
     prepararCamposSenha(modal);
@@ -795,6 +873,7 @@ export {
     criarStatus,
     escaparHtml,
     fecharModal,
+    html,
     icone,
     iniciarCarrossel,
     mostrarAviso,

@@ -7,7 +7,7 @@
 
 import {
     criarStatus,
-    escaparHtml,
+    html,
     mostrarAviso
 } from "../../componentes.js";
 import {
@@ -37,27 +37,31 @@ function editarTrabalho(trabalho) {
 function abrirMenuTrabalho(trabalho, aoMudar) {
     const editavel = !["em-analise", "reenviado"].includes(trabalho.status);
     const publicado = trabalho.status === "publicado";
+    const linkPortal = "#/produto?id=" + encodeURIComponent(trabalho.id);
+    const podeExcluir = ["rascunho", "rejeitado"].includes(trabalho.status);
     const modal = dialogo(
         trabalho.titulo,
-        "<p>" + criarStatus(trabalho.status) + "</p>",
-        (publicado
-            ? "<a class=\"btn btn--secundario\" href=\"#/produto?id="
-                + encodeURIComponent(trabalho.id) + "\">Ver no portal</a>"
-            : "")
-        + (editavel
-            ? "<button type=\"button\" class=\"btn btn--secundario\""
-                + " data-editar>Editar</button>"
-            : "")
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-duplicar>Duplicar</button>"
-        + (trabalho.status === "rascunho"
-            ? "<button type=\"button\" class=\"btn btn--primario\""
-                + " data-enviar>Enviar para análise</button>"
-            : "")
-        + (["rascunho", "rejeitado"].includes(trabalho.status)
-            ? "<button type=\"button\" class=\"btn btn--perigo\""
-                + " data-excluir>Excluir</button>"
-            : "")
+        html`<p>${criarStatus(trabalho.status)}</p>`,
+        html`${[
+            publicado && html`${[
+                html`<a class="btn btn--secundario" href="${linkPortal}">`,
+                html`Ver no portal</a>`
+            ]}`,
+            editavel && html`${[
+                html`<button type="button" class="btn btn--secundario"`,
+                html` data-editar>Editar</button>`
+            ]}`,
+            html`<button type="button" class="btn btn--secundario"`,
+            html` data-duplicar>Duplicar</button>`,
+            trabalho.status === "rascunho" && html`${[
+                html`<button type="button" class="btn btn--primario"`,
+                html` data-enviar>Enviar para análise</button>`
+            ]}`,
+            podeExcluir && html`${[
+                html`<button type="button" class="btn btn--perigo"`,
+                html` data-excluir>Excluir</button>`
+            ]}`
+        ]}`
     );
     modal.querySelector(".modal__acoes").classList.add("modal__acoes--grade");
     modal.addEventListener("click", async function (evento) {
@@ -107,14 +111,17 @@ function abrirMenuTrabalho(trabalho, aoMudar) {
 function verMotivo(trabalho) {
     const modal = dialogo(
         "Motivo da rejeição",
-        "<div class=\"pilha\"><h3>" + escaparHtml(trabalho.titulo)
-        + "</h3><p>"
-        + escaparHtml(trabalho.motivoRejeicao || "Nenhum motivo informado.")
-        + "</p></div>",
-        "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-fechar-modal>Voltar</button>"
-        + "<button type=\"button\" class=\"btn btn--primario\""
-        + " data-editar>Editar e reenviar</button>"
+        html`${[
+            html`<div class="pilha"><h3>${trabalho.titulo}</h3>`,
+            html`<p>${trabalho.motivoRejeicao || "Nenhum motivo informado."}`,
+            html`</p></div>`
+        ]}`,
+        html`${[
+            html`<button type="button" class="btn btn--secundario"`,
+            html` data-fechar-modal>Voltar</button>`,
+            html`<button type="button" class="btn btn--primario"`,
+            html` data-editar>Editar e reenviar</button>`
+        ]}`
     );
     modal.querySelector("[data-editar]").addEventListener("click", function () {
         modal.close();

@@ -8,7 +8,7 @@
 import {
     conteudoAcao,
     criarDetalhesTrabalho,
-    escaparHtml,
+    html,
     icone,
     mostrarAviso
 } from "../../componentes.js";
@@ -58,22 +58,26 @@ async function analisarTrabalho(id) {
         await atualizarAba();
         return;
     }
-    const modal = dialogo("Analisar: " + trabalho.titulo,
-        detalhesTrabalho(trabalho)
-        + "<form aria-label=\"Decisão da análise\"><div class=\"campo\" data-motivo hidden>"
-        + "<label for=\"liceu-motivo\" class=\"campo__rotulo\">"
-        + "Motivo da rejeição *</label><textarea id=\"liceu-motivo\""
-        + " name=\"motivo\" class=\"campo__entrada\" rows=\"4\"></textarea>"
-        + "</div><p role=\"alert\" data-erro></p>"
-        + "<p data-confirmacao-aprovacao role=\"status\" hidden>"
-        + "Tem certeza de que deseja aprovar este trabalho?</p>"
-        + "<div class=\"modal__acoes\">"
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-cancelar-decisao hidden>Cancelar</button>"
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-rejeitar>Rejeitar</button>"
-        + "<button type=\"submit\" class=\"btn btn--primario\""
-        + " data-aprovar formnovalidate>Aprovar</button></div></form>", "grande");
+    const modal = dialogo("Analisar: " + trabalho.titulo, html`${[
+        detalhesTrabalho(trabalho),
+        html`<form aria-label="Decisão da análise">`,
+        html`<div class="campo" data-motivo hidden>`,
+        html`<label for="liceu-motivo" class="campo__rotulo">Motivo da`,
+        html` rejeição *</label>`,
+        html`<textarea id="liceu-motivo" name="motivo" class="campo__entrada"`,
+        html` rows="4"></textarea>`,
+        html`</div><p role="alert" data-erro></p>`,
+        html`<p data-confirmacao-aprovacao role="status" hidden>`,
+        html`Tem certeza de que deseja aprovar este trabalho?</p>`,
+        html`<div class="modal__acoes">`,
+        html`<button type="button" class="btn btn--secundario"`,
+        html` data-cancelar-decisao hidden>Cancelar</button>`,
+        html`<button type="button" class="btn btn--secundario"`,
+        html` data-rejeitar>Rejeitar</button>`,
+        html`<button type="submit" class="btn btn--primario" data-aprovar`,
+        html` formnovalidate>Aprovar</button>`,
+        html`</div></form>`
+    ]}`, "grande");
     modal.classList.add("liceu-analise");
     const formulario = modal.querySelector("form");
     const cancelar = modal.querySelector("[data-cancelar-decisao]");
@@ -122,7 +126,7 @@ async function analisarTrabalho(id) {
         rejeitar.innerHTML = conteudoAcao(etapa === "rejeitar"
             ? "Confirmar rejeição" : "Rejeitar");
         aprovar.innerHTML = etapa === "aprovar"
-            ? icone("lucide:circle-check") + "Confirmar aprovação"
+            ? html`${icone("lucide:circle-check")}Confirmar aprovação`
             : conteudoAcao("Aprovar");
         aprovar.toggleAttribute("data-confirmar-aprovacao", etapa === "aprovar");
         motivo.setCustomValidity("");
@@ -185,17 +189,18 @@ async function editarPublicacao(id) {
         return;
     }
     const trabalho = dados[0];
-    const modal = dialogo("Editar publicação", "<form>"
-        + campo("titulo", "Título *", trabalho.titulo, "text", true)
-        + areaTexto("descricao", "Descrição *", trabalho.descricao)
-        + selecionarCampo("categoria", "Categorias (selecione uma ou mais) *", dados[1].categorias,
-            trabalho.categorias, true, true)
-        + selecionarCampo("tecnica", "Técnicas (selecione uma ou mais) *", dados[1].tecnicas,
-            trabalho.tecnicas, true, true)
-        + campo("materiais", "Materiais", trabalho.materiais)
-        + campo("dimensoes", "Dimensões", trabalho.dimensoes)
-        + campo("preco", "Preço (R$)", trabalho.preco ?? "", "number")
-        + acoesFormulario() + "</form>");
+    const modal = dialogo("Editar publicação", html`<form>${[
+        campo("titulo", "Título *", trabalho.titulo, "text", true),
+        areaTexto("descricao", "Descrição *", trabalho.descricao),
+        selecionarCampo("categoria", "Categorias (selecione uma ou mais) *",
+            dados[1].categorias, trabalho.categorias, true, true),
+        selecionarCampo("tecnica", "Técnicas (selecione uma ou mais) *",
+            dados[1].tecnicas, trabalho.tecnicas, true, true),
+        campo("materiais", "Materiais", trabalho.materiais),
+        campo("dimensoes", "Dimensões", trabalho.dimensoes),
+        campo("preco", "Preço (R$)", trabalho.preco ?? "", "number"),
+        acoesFormulario()
+    ]}</form>`);
     modal.querySelector("[name=descricao]").required = true;
     modal.querySelector("[name=preco]").min = "0";
     modal.querySelector("[name=preco]").step = "0.01";
@@ -222,13 +227,15 @@ async function ocultarPublicacao(id) {
         return;
     }
     const ocultar = trabalho.status === "publicado";
-    const modal = dialogo(ocultar ? "Ocultar publicação?"
-        : "Republicar trabalho?", "<form><p>"
-        + escaparHtml(trabalho.titulo)
-        + (ocultar ? " deixará de aparecer no portal."
-            : " voltará a aparecer no portal com a aprovação já registrada.")
-        + "</p>" + acoesFormulario(ocultar ? "Ocultar" : "Republicar")
-        + "</form>", "pequeno");
+    const aviso = ocultar ? " deixará de aparecer no portal."
+        : " voltará a aparecer no portal com a aprovação já registrada.";
+    const titulo = ocultar ? "Ocultar publicação?" : "Republicar trabalho?";
+    const botao = ocultar ? "Ocultar" : "Republicar";
+    const modal = dialogo(titulo, html`${[
+        html`<form><p>${trabalho.titulo}${aviso}</p>`,
+        acoesFormulario(botao),
+        html`</form>`
+    ]}`, "pequeno");
     ligarSalvar(modal, async function () {
         await salvarTrabalho(Object.assign({}, trabalho, {
             status: ocultar ? "oculto" : "publicado"
@@ -242,11 +249,14 @@ async function excluirPublicacao(id) {
     if (!marco.isConnected) {
         return;
     }
-    const modal = dialogo("Excluir publicação?", "<form><p>"
-        + escaparHtml(trabalho.titulo)
-        + " será removido das listagens do portal e do artesão neste navegador."
-        + " Esta ação não pode ser desfeita pela interface.</p>"
-        + acoesFormulario("Excluir") + "</form>", "pequeno");
+    const modal = dialogo("Excluir publicação?", html`${[
+        html`<form><p>${trabalho.titulo}`,
+        html` será removido das listagens do portal e do artesão neste`,
+        html` navegador.`,
+        html` Esta ação não pode ser desfeita pela interface.</p>`,
+        acoesFormulario("Excluir"),
+        html`</form>`
+    ]}`, "pequeno");
     modal.querySelector("[type=submit]").className = "btn btn--perigo";
     ligarSalvar(modal, async function () {
         await excluirTrabalho(id);
@@ -263,18 +273,20 @@ async function novaPublicacao() {
         return trabalho.status === "oculto";
     });
     if (!ocultos.length) {
-        dialogo("Nova publicação",
-            "<p>Trabalhos aprovados são publicados automaticamente. "
-            + "Não há publicações ocultas para republicar.</p>"
-            + "<a class=\"btn btn--primario\""
-            + " href=\"#/painel-liceu/trabalhos-pendentes\">"
-            + "Analisar trabalhos pendentes</a>", "pequeno");
+        dialogo("Nova publicação", html`${[
+            html`<p>Trabalhos aprovados são publicados automaticamente. `,
+            html`Não há publicações ocultas para republicar.</p>`,
+            html`<a class="btn btn--primario"`,
+            html` href="#/painel-liceu/trabalhos-pendentes">`,
+            html`Analisar trabalhos pendentes</a>`
+        ]}`, "pequeno");
         return;
     }
-    const modal = dialogo("Republicar trabalho aprovado", "<form>"
-        + selecionarCampo("trabalho", "Trabalho aprovado", ocultos.map(
-            function (trabalho) { return trabalho.id; }), [])
-        + acoesFormulario("Republicar") + "</form>");
+    const modal = dialogo("Republicar trabalho aprovado", html`<form>${[
+        selecionarCampo("trabalho", "Trabalho aprovado", ocultos.map(
+            function (trabalho) { return trabalho.id; }), []),
+        acoesFormulario("Republicar")
+    ]}</form>`);
     modal.querySelectorAll("option").forEach(function (opcao) {
         opcao.textContent = ocultos.find(function (item) {
             return item.id === opcao.value;
