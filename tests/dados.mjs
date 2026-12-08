@@ -327,3 +327,85 @@ test("carrossel da Home usa as fotos padrão e só o Liceu salva de 1 a 6 fotos"
     assert.deepEqual(await dados.carregarCarrossel(), salvas);
     assert.deepEqual(await dados.carregarCarrosselPadrao(), padrao);
 });
+
+test("sessão escrita à mão no navegador não dá acesso", async () => {
+    limpar();
+    localStorage.setItem("liceu:sessao", JSON.stringify({perfil: "painel-liceu"}));
+    assert.equal(dados.obterSessao(), null);
+    localStorage.setItem("liceu:sessao", JSON.stringify({token: "inventado"}));
+    assert.equal(dados.obterSessao(), null);
+    await entrarLiceu();
+    assert.equal(dados.obterSessao().perfil, "painel-liceu");
+});
+
+test("sessão vence por inatividade e por tempo máximo", async () => {
+    const agoraReal = Date.now;
+    let agora = agoraReal();
+    Date.now = () => agora;
+    try {
+        limpar();
+        await entrarArtesao();
+        const normal = dados.PRAZOS_SESSAO.normal;
+        agora += normal.inatividade - 1000;
+        assert.ok(dados.obterSessao(), "ainda dentro do prazo");
+        agora += normal.inatividade + 1000;
+        assert.equal(dados.obterSessao(), null, "venceu por inatividade");
+        assert.equal(sessionStorage.getItem("liceu:sessao"), null);
+
+        await entrarLiceu();
+        const lembrar = dados.PRAZOS_SESSAO.lembrar;
+        const fim = agora + lembrar.maximo;
+        while (agora < fim) {
+            agora += lembrar.inatividade / 2;
+            dados.obterSessao();
+        }
+        agora += 60 * 1000;
+        assert.equal(dados.obterSessao(), null, "venceu pelo tempo máximo");
+    } finally {
+        Date.now = agoraReal;
+    }
+});
+
+test("login bloqueia depois de várias senhas erradas", async () => {
+    limpar();
+    for (let tentativa = 0; tentativa < 5; tentativa += 1) {
+        await assert.rejects(dados.autenticar("ana@exemplo.com", "errada"),
+            /inválidos/);
+    }
+    await assert.rejects(dados.autenticar("ana@exemplo.com", "artesao123"),
+        /Muitas tentativas/);
+    await dados.autenticar("liceu@exemplo.com", "liceu123");
+    localStorage.removeItem("liceu:tentativas");
+    await entrarArtesao();
+});
+
+test("senha nova usa 600 mil iterações e a antiga é refeita no login", async () => {
+    limpar();
+    assert.ok(dados.ITERACOES_SENHA >= 600000);
+    await entrarLiceu();
+    const artesao = await dados.salvarArtesao({
+        email: "hash@exemplo.com", nome: "Hash", senha: "senha123"
+    });
+    const base = JSON.parse(localStorage.getItem("liceu:base:v1"));
+    assert.equal(base.credenciais[artesao.id].iteracoes, dados.ITERACOES_SENHA);
+
+    // Simula uma credencial criada antes, com 120 mil iterações.
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const chave = await crypto.subtle.importKey("raw",
+        new TextEncoder().encode("senha123"), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({
+        hash: "SHA-256", iterations: 120000, name: "PBKDF2", salt
+    }, chave, 256);
+    base.credenciais[artesao.id] = {
+        algoritmo: "PBKDF2-SHA-256",
+        hash: Buffer.from(bits).toString("base64"),
+        iteracoes: 120000,
+        salt: Buffer.from(salt).toString("base64")
+    };
+    localStorage.setItem("liceu:base:v1", JSON.stringify(base));
+
+    await dados.autenticar("hash@exemplo.com", "senha123");
+    const depois = JSON.parse(localStorage.getItem("liceu:base:v1"));
+    assert.equal(depois.credenciais[artesao.id].iteracoes, dados.ITERACOES_SENHA);
+    await dados.autenticar("hash@exemplo.com", "senha123");
+});
