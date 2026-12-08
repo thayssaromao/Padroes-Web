@@ -108,13 +108,32 @@ export function salvar(colecao, item) {
 
 /**
  * Confere e-mail e senha no servidor. Retorna o usuário (sem a senha) ou
- * lança `ErroApi` com status 401 se estiverem incorretos.
+ * lança `ErroApi` com status 401 se estiverem incorretos, ou 429 depois de
+ * muitas tentativas erradas.
+ *
+ * O servidor guarda a sessão num cookie HttpOnly, que o navegador manda
+ * sozinho nas próximas requisições. O script não vê nem guarda esse cookie.
  *
  * Para criar um usuário ou trocar a senha, envie o campo `senha` em texto:
  * o servidor guarda só o hash. Ex.: atualizar('usuarios', id, { senha: 'nova123' })
  */
 export function entrar(email, senha) {
   return requisitar('/login', { metodo: 'POST', corpo: { email, senha } });
+}
+
+/** Encerra a sessão no servidor. */
+export function sair() {
+  return requisitar('/logout', { metodo: 'POST' });
+}
+
+/** Usuário logado, ou `null` se não houver sessão (ou se ela expirou). */
+export async function usuarioLogado() {
+  try {
+    return await requisitar('/sessao');
+  } catch (erro) {
+    if (erro.status === 401) return null;
+    throw erro;
+  }
 }
 
 /* ===== Artesãos (área pública) ===== */

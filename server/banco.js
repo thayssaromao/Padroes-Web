@@ -17,7 +17,8 @@ import path from 'node:path';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const PASTA_SEMENTE = path.join(RAIZ, 'data');
-const PASTA_BANCO = path.join(RAIZ, 'db');
+// PASTA_BANCO permite usar outra pasta, como nos testes automáticos.
+const PASTA_BANCO = path.resolve(process.env.PASTA_BANCO ?? path.join(RAIZ, 'db'));
 
 export const COLECOES = ['usuarios', 'produtos', 'tecnicas', 'nichos', 'categorias'];
 
@@ -94,8 +95,13 @@ function garantirUnicos(itens, item, campos) {
  * Ex.: { status: 'publicado', tecnicaIds: 'teste_tecnica_1' }
  */
 export async function listar(colecao, filtros = {}) {
+  return filtrar(await ler(colecao), filtros);
+}
+
+/** Aplica os filtros de `listar` numa lista que já está em memória. */
+export function filtrar(itens, filtros = {}) {
   const condicoes = Object.entries(filtros);
-  return (await ler(colecao)).filter((item) =>
+  return itens.filter((item) =>
     condicoes.every(([campo, valor]) =>
       Array.isArray(item[campo]) ? item[campo].includes(valor) : String(item[campo]) === valor
     )
