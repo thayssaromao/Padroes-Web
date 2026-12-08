@@ -272,6 +272,30 @@ function interceptarLinkLogin(evento) {
     abrirLogin();
 }
 
+/**
+ * Proteção contra clickjacking: outro site poderia abrir o portal num
+ * iframe invisível e enganar a pessoa para clicar onde não quer. A forma
+ * certa é o cabeçalho "frame-ancestors" da hospedagem (docs/SEGURANCA.md),
+ * mas ele não funciona em <meta>. Enquanto isso, dentro de um iframe de
+ * outro site o portal não é montado.
+ * @returns {boolean} true se a página está num iframe de outra origem
+ */
+function emIframeDeOutroSite() {
+    if (window.top === window.self) {
+        return false;
+    }
+    try {
+        return window.top.location.origin !== window.location.origin;
+    } catch (ignore) {
+        return true;
+    }
+}
+
+if (emIframeDeOutroSite()) {
+    raiz.textContent = "Por segurança, o portal não abre dentro de outro site.";
+    throw new Error("Portal aberto dentro de um iframe de outro site.");
+}
+
 padronizarIcones(document);
 prepararAcoes(document);
 iniciarMenuPortal();
