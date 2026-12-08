@@ -14,10 +14,12 @@ node tests/estrutura.mjs
 `dados.mjs` verifica persistência, permissões, moderação, cadastro público e
 administrativo, credenciais, unicidade de e-mail e compatibilidade dos dados
 locais anteriores. Também verifica a base JSON única, requisições concorrentes,
-isolamento das coleções e recuperação após falha de leitura. As 18 verificações
+isolamento das coleções e recuperação após falha de leitura. As 22 verificações
 de dados incluem listas múltiplas, opções inválidas, compatibilidade singular
 e rascunhos incompletos, além das fotos do carrossel da Home
-(padrão, permissão, limite de 1 a 6 e origem das imagens). `estrutura.mjs` verifica rotas, parciais e contratos HTML.
+(padrão, permissão, limite de 1 a 6 e origem das imagens). As verificações de
+segurança cobrem sessão escrita à mão, prazo da sessão, bloqueio depois de
+senhas erradas e o número de iterações do hash de senha. `estrutura.mjs` verifica rotas, parciais e contratos HTML.
 
 ## Fluxos no navegador
 
