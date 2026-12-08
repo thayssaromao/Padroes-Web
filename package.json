@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server/servidor.js",
     "dev": "node --watch server/servidor.js",
-    "resetar": "node server/resetar.js"
+    "resetar": "node server/resetar.js",
+    "test": "node --test tests/servidor.mjs"
   }
 }
