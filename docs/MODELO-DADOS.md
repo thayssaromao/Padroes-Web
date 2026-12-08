@@ -131,7 +131,54 @@ rascunho ──enviar──▶ aguardando ──aprovar──▶ publicado
 - O login é feito por `POST /api/login`, que compara o hash no servidor.
 - **Senha de todas as contas fictícias: `teste123`.**
 
-> ⚠️ **Limitações.** SHA-256 sem *salt* não é adequado para contas reais (o ideal seria `scrypt` ou `bcrypt`). A API também não exige autenticação: qualquer pessoa que acesse o servidor pode criar, alterar ou apagar dados. A guarda das áreas restritas continua sendo feita no cliente. Antes de usar com contas reais, é preciso adicionar sessão ou token nas rotas de escrita.
+> ⚠️ **Limitação.** SHA-256 sem *salt* não é adequado para contas reais (o ideal seria `scrypt` ou `bcrypt`).
+
+## Sessão e permissões
+
+O login cria uma **sessão no servidor**. O servidor manda um cookie `sessao` com um token aleatório, e o navegador devolve esse cookie sozinho nas próximas requisições. O cookie é:
+
+- `HttpOnly`: nenhum script da página consegue ler o token.
+- `SameSite=Strict`: outro site não consegue fazer requisições usando a sessão.
+- `Secure` quando `NODE_ENV=production`: só trafega por HTTPS.
+
+A sessão expira depois de **30 minutos sem uso** ou **8 horas** depois do login, o que vier primeiro. Ela fica na memória do servidor, então reiniciar o servidor desloga todo mundo. Trocar a senha encerra as outras sessões da conta, e apagar a conta encerra todas.
+
+O que cada perfil pode fazer (as regras estão em `server/acesso.js`):
+
+| Coleção | Visitante | Artesão | Admin |
+| ------- | --------- | ------- | ----- |
+| `usuarios` | Lê artesãos, sem `email`. Cria a própria conta (sempre como `artesao`). | Lê e altera a própria conta, sem mudar o `perfil`. | Tudo, inclusive escolher o `perfil`. |
+| `produtos` | Lê só os `publicado`. | Lê os publicados e os próprios. Cria, altera e apaga só os próprios. Só usa os status `rascunho` e `aguardando`, e não mexe em `motivoRejeicao` e `avaliadoEm`. | Tudo. |
+| `tecnicas`, `nichos`, `categorias` | Lê. | Lê. | Tudo. |
+
+- Cada coleção aceita só uma **lista fixa de campos**. Um campo fora da lista (como `senhaHash` ou `isAdmin`) gera erro `400`. `id` e `criadoEm` são sempre preenchidos pelo servidor.
+- Um item que a pessoa não pode ver responde `404`, como se não existisse.
+- Os filtros da query rodam depois de esconder os campos privados. Assim não dá para descobrir um e-mail filtrando por ele.
+
+## Limites e proteções do servidor
+
+| Proteção | Valor |
+| -------- | ----- |
+| Senhas erradas por IP | 10 a cada 15 minutos |
+| Senhas erradas por conta | 5 a cada 15 minutos |
+| Contas novas criadas por visitante, por IP | 5 por hora |
+| Gravações (`POST`, `PUT`, `PATCH`, `DELETE`) por IP | 60 por minuto |
+| Tamanho do corpo sem login | 16 KB |
+| Tamanho do corpo com login, em `usuarios` e `produtos` (fotos em data URL) | 5 MB |
+
+Passando do limite de tentativas, a API responde `429` com o cabeçalho `Retry-After` (segundos até liberar). Gravações com cabeçalho `Origin` de outro site são recusadas com `403`.
+
+Todas as respostas levam os cabeçalhos `Content-Security-Policy` (com `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `Strict-Transport-Security`.
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Para que serve |
+| -------- | ------ | -------------- |
+| `PORTA` | `3000` | Porta do servidor. |
+| `HOST` | `127.0.0.1` | Interface onde o servidor escuta. Em produção, deixe `127.0.0.1` e use um proxy reverso (nginx, Caddy) com HTTPS na frente. |
+| `CONFIAR_PROXY` | desligado | Com `1`, o IP de quem acessa vem do `X-Forwarded-For`. Só ligue atrás de um proxy, senão qualquer um troca o próprio IP e escapa dos limites. |
+| `NODE_ENV` | — | Com `production`, o cookie de sessão ganha `Secure`. |
+| `PASTA_BANCO` | `db/` | Pasta do banco em uso. Os testes usam uma pasta temporária. |
 
 ## API REST do servidor
 
@@ -145,10 +192,14 @@ Rode `npm start` e acesse `http://localhost:3000`. O servidor entrega o site e r
 | `PUT`    | `/api/<colecao>/<id>`   | item completo   | `200` com o item. Substitui tudo (exceto `senhaHash`, que é mantido). |
 | `PATCH`  | `/api/<colecao>/<id>`   | só os campos a mudar | `200` com o item atualizado. |
 | `DELETE` | `/api/<colecao>/<id>`   | —               | `204`, ou `404`. |
-| `POST`   | `/api/login`            | `{ email, senha }` | `200` com o usuário, ou `401`. |
+| `POST`   | `/api/login`            | `{ email, senha }` | `200` com o usuário e o cookie de sessão, `401` ou `429`. |
+| `POST`   | `/api/logout`           | —               | `204`. Encerra a sessão. |
+| `GET`    | `/api/sessao`           | —               | `200` com o usuário logado, ou `401`. |
+
+As rotas de coleção seguem as permissões de [Sessão e permissões](#sessão-e-permissões).
 
 - **Filtros:** cada parâmetro da query compara um campo por igualdade. Em campos de array, basta conter o valor. Ex.: `/api/produtos?status=publicado&tecnicaIds=teste_tecnica_1`.
-- **Erros** vêm como `{ "erro": "mensagem" }`: `400` (JSON inválido, senha curta), `404`, `409` (e-mail já cadastrado), `413` (corpo acima de 10 MB).
+- **Erros** vêm como `{ "erro": "mensagem" }`: `400` (JSON inválido, senha curta, campo não permitido), `401` (precisa entrar), `403` (sem permissão), `404`, `409` (e-mail já cadastrado), `413` (corpo grande demais), `429` (muitas tentativas).
 - O `id` da URL sempre prevalece sobre um `id` enviado no corpo.
 - Gravações na mesma coleção são feitas uma de cada vez, então requisições simultâneas não se sobrescrevem.
 
@@ -165,7 +216,9 @@ Todas as funções que acessam o servidor retornam `Promise` (use `await`). Quan
 | `atualizar(colecao, id, campos)` | objeto | Altera só os campos enviados. |
 | `remover(colecao, id)` | `null` | Apaga o item. |
 | `salvar(colecao, item)` | objeto | Atalho: `criar` sem `id`, `substituir` com `id`. |
-| `entrar(email, senha)` | objeto | Login. Lança `ErroApi` com status `401` se falhar. |
+| `entrar(email, senha)` | objeto | Login. Lança `ErroApi` com status `401` se falhar, ou `429` depois de muitas tentativas. |
+| `sair()` | `null` | Encerra a sessão. |
+| `usuarioLogado()` | objeto \| `null` | Conta da sessão atual, ou `null`. |
 | `listarArtesaos()` | array | Artesãos **sem** `email`. |
 | `buscarArtesao(id)` | objeto \| `null` | Um artesão, sem `email`. |
 | `listarProdutosPublicados()` | array | Só produtos com status `publicado`. |

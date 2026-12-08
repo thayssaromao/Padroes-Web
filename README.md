@@ -27,6 +27,8 @@ Outros comandos:
 - `npm run dev`: igual ao `start`, mas reinicia o servidor sozinho quando um arquivo de `server/` muda.
 - `npm run resetar`: apaga as alterações feitas pelo site e volta aos dados iniciais de `data/`.
 - Para usar outra porta: `PORTA=8080 npm start`.
+- `npm test`: roda os testes de segurança da API (login, permissões, limites e cabeçalhos).
+- O servidor escuta só em `127.0.0.1`. Para produção, veja as variáveis de ambiente em `docs/MODELO-DADOS.md`.
 
 > Servidores só de arquivos estáticos (`npx http-server`, Live Server) não servem mais: eles não respondem às rotas `/api` e o site fica sem dados.
 
