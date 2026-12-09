@@ -9,7 +9,7 @@ import {
     adicionarVoltarDialogo,
     criarCampoSenha,
     criarDialogo,
-    escaparHtml,
+    html,
     mostrarAviso,
     prepararAcoes
 } from "../../componentes.js";
@@ -20,7 +20,10 @@ import {montarInicio} from "./inicio.js";
 import {montarPendentes} from "./pendentes.js";
 import {montarPublicacoes} from "./publicacoes.js";
 
-/** Monta um diálogo usando exclusivamente a anatomia do design system. */
+/**
+ * Monta um diálogo usando exclusivamente a anatomia do design system.
+ * O conteúdo precisa vir de html``; uma string comum aparece como texto.
+ */
 function dialogo(titulo, conteudo, tamanho = "medio") {
     const modal = criarDialogo(titulo, conteudo, "", {tamanho});
     adicionarVoltarDialogo(modal, function () { modal.close("voltar"); });
@@ -76,49 +79,47 @@ function campo(nome, rotulo, valor = "", tipo = "text", obrigatorio = false) {
     if (tipo === "password") {
         return criarCampoSenha("liceu-" + nome, nome, rotulo, obrigatorio);
     }
-    return (
-        "<div class=\"campo\"><label class=\"campo__rotulo\""
-        + ` for="liceu-${nome}">${escaparHtml(rotulo)}</label>`
-        + `<input class="campo__entrada" id="liceu-${nome}"`
-        + ` name="${nome}" type="${tipo}" value="${escaparHtml(valor)}"`
-        + (obrigatorio ? " required" : "") + "></div>"
-    );
+    return html`${[
+        html`<div class="campo"><label class="campo__rotulo"`,
+        html` for="liceu-${nome}">${rotulo}</label>`,
+        html`<input class="campo__entrada" id="liceu-${nome}" name="${nome}"`,
+        html` type="${tipo}"`,
+        html` value="${valor}"${obrigatorio && html` required`}></div>`
+    ]}`;
 }
 
 function areaTexto(nome, rotulo, valor = "") {
-    return (
-        "<div class=\"campo\"><label class=\"campo__rotulo\""
-        + ` for="liceu-${nome}">${escaparHtml(rotulo)}</label>`
-        + `<textarea class="campo__entrada" id="liceu-${nome}"`
-        + ` name="${nome}" rows="4">${escaparHtml(valor || "")}`
-        + "</textarea></div>"
-    );
+    return html`${[
+        html`<div class="campo"><label class="campo__rotulo"`,
+        html` for="liceu-${nome}">${rotulo}</label>`,
+        html`<textarea class="campo__entrada" id="liceu-${nome}"`,
+        html` name="${nome}" rows="4">`,
+        html`${valor || ""}</textarea></div>`
+    ]}`;
 }
 
 function selecionarCampo(nome, rotulo, opcoes, valores, multiplo = false, obrigatorio = !multiplo) {
-    return (
-        "<div class=\"campo\"><label class=\"campo__rotulo\""
-        + ` for="liceu-${nome}">${escaparHtml(rotulo)}</label>`
-        + `<select class="campo__entrada" id="liceu-${nome}"`
-        + ` name="${nome}"${multiplo ? " multiple" : ""}${obrigatorio ? " required" : ""}>`
-        + opcoes.map(function (valor) {
-            return (
-                `<option value="${escaparHtml(valor)}"`
-                + (valores.includes(valor) ? " selected" : "") + ">"
-                + escaparHtml(valor) + "</option>"
-            );
-        }).join("") + "</select></div>"
-    );
+    const itens = opcoes.map(function (valor) {
+        const marcado = valores.includes(valor) && html` selected`;
+        return html`<option value="${valor}"${marcado}>${valor}</option>`;
+    });
+    return html`${[
+        html`<div class="campo"><label class="campo__rotulo"`,
+        html` for="liceu-${nome}">${rotulo}</label>`,
+        html`<select class="campo__entrada" id="liceu-${nome}" name="${nome}"`,
+        html`${multiplo && html` multiple`}${obrigatorio && html` required`}>`,
+        html`${itens}</select></div>`
+    ]}`;
 }
 
 function acoesFormulario(rotulo = "Salvar alterações") {
-    return (
-        "<p role=\"alert\" data-erro></p><div class=\"modal__acoes\">"
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-fechar-modal>Cancelar</button>"
-        + "<button type=\"submit\" class=\"btn btn--primario\">"
-        + escaparHtml(rotulo) + "</button></div>"
-    );
+    return html`${[
+        html`<p role="alert" data-erro></p><div class="modal__acoes">`,
+        html`<button type="button" class="btn btn--secundario"`,
+        html` data-fechar-modal>Cancelar</button>`,
+        html`<button type="submit" class="btn btn--primario">${rotulo}`,
+        html`</button></div>`
+    ]}`;
 }
 
 /** Evita envios duplicados e conserva os dados quando a escrita falha. */

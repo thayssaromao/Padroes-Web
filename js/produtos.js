@@ -1,6 +1,11 @@
 /*jslint browser */
 import {carregarCategorias, carregarConfiguracoes} from "./dados.js";
-import {criarPaginacao, escaparHtml, prepararAcoes} from "./componentes.js";
+import {
+    criarPaginacao,
+    escaparHtml,
+    html,
+    prepararAcoes
+} from "./componentes.js";
 import {
     carregarVitrine,
     criarCardPublico,
@@ -115,9 +120,10 @@ async function inicializarProdutos(raiz) {
                     "pt-BR", {currency: "BRL", style: "currency"}
                 );
             return criarCardPublico(trabalho, {
-                acoes: "<p class=\"texto-pequeno\">Por "
-                    + escaparHtml(artesao.nome) + "<br>"
-                    + escaparHtml(precoTexto) + "</p>"
+                acoes: html`${[
+                    html`<p class="texto-pequeno">Por ${artesao.nome}<br>`,
+                    html`${precoTexto}</p>`
+                ]}`
             });
         }).join("") || "<p class=\"texto-suave\" role=\"status\">"
             + (somenteFavoritos

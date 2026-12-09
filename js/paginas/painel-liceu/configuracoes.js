@@ -1,5 +1,5 @@
 /*jslint browser */
-import {abrirSubdialogo, criarChips, criarDialogo, escaparHtml, icone, mostrarAviso} from "../../componentes.js";
+import {abrirSubdialogo, criarChips, criarDialogo, escaparHtml, html, icone, mostrarAviso} from "../../componentes.js";
 import {
     alterarTaxonomia, carregarArtesaos, carregarCategorias, carregarConfiguracoes,
     carregarPermissoes, carregarTecnicas, salvarConfiguracoes, salvarPermissoes
@@ -55,20 +55,19 @@ async function montarConfiguracoes(raiz) {
     }
     function editar(tipo, anterior = null) {
         const tecnica = tecnicas.find(function (item) { return item.nome === anterior; });
-        const campoDescricao = tipo === "tecnicas" ? '<div class="campo">'
-            + '<label class="campo__rotulo" for="taxonomia-descricao">Descrição da técnica *</label>'
-            + '<textarea id="taxonomia-descricao" name="descricao" class="campo__entrada" rows="5" required maxlength="2000" aria-describedby="taxonomia-ajuda">'
-            + escaparHtml(tecnica?.descricao || "") + '</textarea>'
-            + '<p id="taxonomia-ajuda">Explique o processo e os materiais. Este texto aparece nos cards, nos detalhes e na busca da página Saberes.</p></div>' : "";
+        const campoDescricao = tipo === "tecnicas" ? html`<div class="campo">
+            <label class="campo__rotulo" for="taxonomia-descricao">Descrição da técnica *</label>
+            <textarea id="taxonomia-descricao" name="descricao" class="campo__entrada" rows="5" required maxlength="2000" aria-describedby="taxonomia-ajuda">${tecnica?.descricao || ""}</textarea>
+            <p id="taxonomia-ajuda">Explique o processo e os materiais. Este texto aparece nos cards, nos detalhes e na busca da página Saberes.</p></div>` : "";
         const titulo = tipo === "tecnicas" ? (anterior === null ? "Adicionar técnica" : "Editar técnica")
             : (anterior === null ? "Adicionar item" : "Renomear item");
         const modal = criarDialogo(titulo,
-            '<form id="taxonomia-form" class="pilha"><div class="campo">'
-            + '<label class="campo__rotulo" for="taxonomia-nome">Nome (' + ROTULOS[tipo] + ')</label>'
-            + '<input id="taxonomia-nome" name="nome" class="campo__entrada" required maxlength="60" value="'
-            + escaparHtml(anterior || "") + '"></div>' + campoDescricao + '<p role="status" data-erro></p></form>',
-            '<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>'
-            + '<button type="submit" form="taxonomia-form" class="btn btn--primario">Salvar item</button>');
+            html`<form id="taxonomia-form" class="pilha"><div class="campo">
+                <label class="campo__rotulo" for="taxonomia-nome">Nome (${ROTULOS[tipo]})</label>
+                <input id="taxonomia-nome" name="nome" class="campo__entrada" required maxlength="60" value="${anterior || ""}"></div>
+                ${campoDescricao}<p role="status" data-erro></p></form>`,
+            html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+                <button type="submit" form="taxonomia-form" class="btn btn--primario">Salvar item</button>`);
         modal.querySelector("form").addEventListener("submit", async function (evento) {
             evento.preventDefault();
             const botao = modal.querySelector('[type="submit"]');
@@ -90,20 +89,20 @@ async function montarConfiguracoes(raiz) {
     function gerenciar(tipo, termo = "") {
         const categoria = tipo === "categorias";
         const modal = criarDialogo("Gerenciar " + ROTULOS[tipo],
-            '<div class="gestao-taxonomias"><p class="texto-suave">'
-            + (categoria ? "Organize as categorias usadas no catálogo."
-                : "Edite os nomes e as descrições que aparecem na página Saberes.")
-            + '</p><div class="gestao-taxonomias__barra"><div class="campo">'
-            + '<label class="campo__rotulo" for="gestao-busca">Buscar ' + ROTULOS[tipo] + '</label>'
-            + '<input id="gestao-busca" class="campo__entrada" type="search" value="' + escaparHtml(termo) + '"></div>'
-            + '<button type="button" class="btn btn--primario btn--pequeno" data-adicionar>'
-            + icone("lucide:plus") + (categoria ? "Adicionar categoria" : "Adicionar técnica") + '</button></div>'
-            + '<p class="gestao-taxonomias__contagem" role="status" data-contagem></p>'
-            + '<div class="gestao-taxonomias__painel" role="region" aria-label="Lista de '
-            + ROTULOS[tipo] + '" tabindex="0"><ul class="gestao-taxonomias__lista" data-lista></ul>'
-            + '<p class="texto-suave texto-pequeno">Renomear preserva os vínculos com artesãos e trabalhos. Só é possível excluir itens sem vínculos.</p></div>'
-            + '<p role="status" data-erro></p></div>',
-            '<button type="button" class="btn btn--secundario" data-fechar-modal>Concluir</button>',
+            html`<div class="gestao-taxonomias"><p class="texto-suave">${categoria
+                ? "Organize as categorias usadas no catálogo."
+                : "Edite os nomes e as descrições que aparecem na página Saberes."}</p>
+                <div class="gestao-taxonomias__barra"><div class="campo">
+                <label class="campo__rotulo" for="gestao-busca">Buscar ${ROTULOS[tipo]}</label>
+                <input id="gestao-busca" class="campo__entrada" type="search" value="${termo}"></div>
+                <button type="button" class="btn btn--primario btn--pequeno" data-adicionar>${icone("lucide:plus")}
+                    ${categoria ? "Adicionar categoria" : "Adicionar técnica"}</button></div>
+                <p class="gestao-taxonomias__contagem" role="status" data-contagem></p>
+                <div class="gestao-taxonomias__painel" role="region" aria-label="Lista de ${ROTULOS[tipo]}" tabindex="0">
+                <ul class="gestao-taxonomias__lista" data-lista></ul>
+                <p class="texto-suave texto-pequeno">Renomear preserva os vínculos com artesãos e trabalhos. Só é possível excluir itens sem vínculos.</p></div>
+                <p role="status" data-erro></p></div>`,
+            html`<button type="button" class="btn btn--secundario" data-fechar-modal>Concluir</button>`,
             {tamanho: "grande"});
         modal.classList.add("modal--gestao-taxonomias");
         const busca = modal.querySelector("#gestao-busca");
@@ -149,9 +148,10 @@ async function montarConfiguracoes(raiz) {
             if (excluirBotao) {
                 const nome = categorias[tipo][Number(excluirBotao.dataset.excluir)];
                 abrirSubdialogo(modal, function () {
-                    const confirmacao = criarDialogo("Excluir item?", "<p>Excluir “" + escaparHtml(nome) + "” da lista?</p><p role=\"status\" data-erro></p>",
-                        '<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>'
-                        + '<button type="button" class="btn btn--perigo" data-confirmar>Excluir item</button>');
+                    const confirmacao = criarDialogo("Excluir item?",
+                        html`<p>Excluir “${nome}” da lista?</p><p role="status" data-erro></p>`,
+                        html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+                            <button type="button" class="btn btn--perigo" data-confirmar>Excluir item</button>`);
                     confirmacao.querySelector("[data-confirmar]").addEventListener("click", async function (acao) {
                         const botao = acao.currentTarget;
                         if (botao.disabled) { return; }
@@ -174,15 +174,17 @@ async function montarConfiguracoes(raiz) {
     async function permissoes() {
         const artesaos = await carregarArtesaos();
         if (!marco.isConnected) { return; }
-        const modal = criarDialogo("Gerenciar permissões", '<form id="permissoes-form" class="pilha">'
-            + '<p>O Liceu mantém a administração e a moderação. Escolha as ações permitidas para cada artesão. A suspensão da conta é feita em Artesãos.</p>'
-            + '<div class="campo"><label class="campo__rotulo" for="permissao-artesao">Artesão</label><select class="campo__entrada" id="permissao-artesao" name="artesao">'
-            + artesaos.map(function (item) { return '<option value="' + escaparHtml(item.id) + '">' + escaparHtml(item.nome) + '</option>'; }).join("")
-            + '</select></div><label><input type="checkbox" name="perfil"> Editar o próprio perfil</label>'
-            + '<label><input type="checkbox" name="trabalhos"> Criar, editar, enviar e excluir os próprios trabalhos</label>'
-            + '<p role="status" data-erro></p></form>',
-            '<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>'
-            + '<button type="submit" form="permissoes-form" class="btn btn--primario">Salvar permissões</button>');
+        const modal = criarDialogo("Gerenciar permissões",
+            html`<form id="permissoes-form" class="pilha">
+                <p>O Liceu mantém a administração e a moderação. Escolha as ações permitidas para cada artesão. A suspensão da conta é feita em Artesãos.</p>
+                <div class="campo"><label class="campo__rotulo" for="permissao-artesao">Artesão</label>
+                <select class="campo__entrada" id="permissao-artesao" name="artesao">${artesaos.map(function (item) {
+                    return html`<option value="${item.id}">${item.nome}</option>`;
+                })}</select></div><label><input type="checkbox" name="perfil"> Editar o próprio perfil</label>
+                <label><input type="checkbox" name="trabalhos"> Criar, editar, enviar e excluir os próprios trabalhos</label>
+                <p role="status" data-erro></p></form>`,
+            html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+                <button type="submit" form="permissoes-form" class="btn btn--primario">Salvar permissões</button>`);
         const form = modal.querySelector("form");
         function carregar() {
             const dados = carregarPermissoes(form.elements.artesao.value);

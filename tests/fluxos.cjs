@@ -23,7 +23,7 @@ fs.mkdirSync(artifacts,{recursive:true});
   try{
    await page.goto(base+'#/painel-liceu/artesaos');await page.locator('#modal-login[open]').waitFor();assert.equal(await page.locator('.painel__titulo').count(),0);await page.locator('#modal-login .modal__fechar').click();
    await login('ana@exemplo.com','artesao123');
-   await page.reload();await page.locator('.painel__titulo').waitFor();assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('liceu:sessao')).artesaoId),'ana-martins');
+   await page.reload();await page.locator('.painel__titulo').waitFor();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('liceu:sessoes'))[JSON.parse(sessionStorage.getItem('liceu:sessao')).token].artesaoId),'ana-martins');
    const a=await create('Fluxo aprovado '+name);
    assert.equal(a.status,'em-analise');assert.deepEqual(a.categorias,['Decoração','Utilitários']);assert.deepEqual(a.tecnicas,['Cerâmica','Bordado']);
    await logout();await login('liceu@exemplo.com','liceu123');await analyze(a.id);assert.equal((await stored(a.titulo)).status,'publicado');

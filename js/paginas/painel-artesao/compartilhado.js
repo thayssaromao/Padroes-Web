@@ -9,7 +9,8 @@
 import {
     abrirSubdialogo,
     criarDialogo,
-    escaparHtml
+    escaparHtml,
+    html
 } from "../../componentes.js";
 import {
     buscarArtesao,
@@ -18,7 +19,10 @@ import {
     trabalhosDoArtesao
 } from "../../dados.js";
 
-/** Conteúdo variável sobre a anatomia compartilhada do design system. */
+/**
+ * Conteúdo variável sobre a anatomia compartilhada do design system.
+ * corpo e acoes precisam vir de html``; uma string comum aparece como texto.
+ */
 function dialogo(titulo, corpo, acoes = "") {
     return criarDialogo(titulo, corpo, acoes);
 }
@@ -28,11 +32,9 @@ function confirmar(titulo, mensagem, texto = "Confirmar", anterior) {
         function abrir() {
             const modal = dialogo(
                 titulo,
-                "<p>" + escaparHtml(mensagem) + "</p>",
-                "<button type=\"button\" class=\"btn btn--secundario\""
-                + " data-fechar-modal>Cancelar</button>"
-                + "<button type=\"button\" class=\"btn btn--primario\""
-                + " data-confirmar>" + escaparHtml(texto) + "</button>"
+                html`<p>${mensagem}</p>`,
+                html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+                    <button type="button" class="btn btn--primario" data-confirmar>${texto}</button>`
             );
             modal.classList.add("modal--pequeno");
             modal.classList.remove("modal--medio");

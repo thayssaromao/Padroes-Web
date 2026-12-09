@@ -8,10 +8,30 @@
  */
 
 const CHAVE_SESSAO = "liceu:sessao";
+const CHAVE_SESSOES = "liceu:sessoes";
+const CHAVE_TENTATIVAS = "liceu:tentativas";
 const CHAVE_BASE = "liceu:base:v1";
 
-const ITERACOES_SENHA = 120000;
+/** Valor mínimo recomendado pela OWASP para PBKDF2-SHA-256. */
+const ITERACOES_SENHA = 600000;
 let migracaoCredenciais;
+
+const MINUTO = 60 * 1000;
+const HORA = 60 * MINUTO;
+const DIA = 24 * HORA;
+
+/**
+ * Prazos da sessão. Ela vence pelo que acontecer primeiro: tempo parado
+ * (sem abrir nenhuma página) ou tempo total desde o login.
+ */
+const PRAZOS_SESSAO = {
+    lembrar: {inatividade: DIA, maximo: 7 * DIA},
+    normal: {inatividade: 30 * MINUTO, maximo: 8 * HORA}
+};
+
+/** Depois de 5 senhas erradas para o mesmo e-mail, espera 15 minutos. */
+const MAXIMO_TENTATIVAS = 5;
+const ESPERA_TENTATIVAS = 15 * MINUTO;
 
 function codificarBytes(bytes) {
     return btoa(String.fromCharCode(...new Uint8Array(bytes)));
@@ -45,6 +65,11 @@ async function criarCredencial(senha) {
         iteracoes: ITERACOES_SENHA,
         salt: codificarBytes(salt)
     };
+}
+
+/** Credencial criada com menos iterações do que o valor atual. */
+function credencialDesatualizada(credencial) {
+    return Boolean(credencial) && credencial.iteracoes < ITERACOES_SENHA;
 }
 
 async function conferirCredencial(senha, credencial) {
@@ -381,19 +406,93 @@ function formatarData(iso, comHora = true) {
 }
 
 // ===== Sessão =====
+//
+// Isto é uma demonstração: tudo fica no navegador, e quem abre o DevTools
+// consegue mexer em qualquer chave. Em produção, a sessão precisa ser criada
+// e conferida pelo servidor (branch backend, rota /api/sessao).
+//
+// Para não bastar escrever uma sessão à mão em "liceu:sessao", essa chave
+// guarda só um token aleatório. Os dados da sessão (perfil, conta e prazos)
+// ficam em "liceu:sessoes", e só valem se foram criados por salvarSessao.
+
+function lerSessoes() {
+    try {
+        const sessoes = JSON.parse(localStorage.getItem(CHAVE_SESSOES));
+        return sessoes && typeof sessoes === "object" ? sessoes : {};
+    } catch (ignore) {
+        return {};
+    }
+}
+
+function gravarSessoes(sessoes) {
+    localStorage.setItem(CHAVE_SESSOES, JSON.stringify(sessoes));
+}
+
+function sessaoVencida(registro, agora) {
+    const prazos = (
+        registro.lembrar
+        ? PRAZOS_SESSAO.lembrar
+        : PRAZOS_SESSAO.normal
+    );
+    return !Number.isFinite(registro.criadaEm)
+        || !Number.isFinite(registro.ultimoUso)
+        || agora - registro.ultimoUso > prazos.inatividade
+        || agora - registro.criadaEm > prazos.maximo;
+}
+
+/** Lê o token salvo nesta aba ou no navegador. */
+function lerTokenSessao() {
+    try {
+        const salvo = JSON.parse(
+            sessionStorage.getItem(CHAVE_SESSAO)
+            || localStorage.getItem(CHAVE_SESSAO)
+        );
+        return typeof salvo?.token === "string" ? salvo.token : null;
+    } catch (ignore) {
+        return null;
+    }
+}
+
+/**
+ * Confere o token e os prazos. Uma sessão vencida é apagada.
+ * @returns {object|null} perfil, artesaoId, nome e foto da sessão
+ */
+function sessaoRegistrada() {
+    const token = lerTokenSessao();
+    const sessoes = lerSessoes();
+    const registro = token ? sessoes[token] : undefined;
+    if (!registro) {
+        return null;
+    }
+    const agora = Date.now();
+    if (sessaoVencida(registro, agora)) {
+        encerrarSessao();
+        return null;
+    }
+    // Grava o último uso no máximo uma vez por minuto.
+    if (agora - registro.ultimoUso > MINUTO) {
+        registro.ultimoUso = agora;
+        gravarSessoes(sessoes);
+    }
+    return registro;
+}
 
 /** @returns {object|null} sessão salva no navegador */
 function obterSessao() {
     try {
-        const sessao = JSON.parse(
-            sessionStorage.getItem(CHAVE_SESSAO)
-            || localStorage.getItem(CHAVE_SESSAO)
-        );
-        if (!sessao || !["painel-artesao", "painel-liceu"].includes(
-            sessao.perfil
+        const registro = sessaoRegistrada();
+        if (!registro || !["painel-artesao", "painel-liceu"].includes(
+            registro.perfil
         )) {
             return null;
         }
+        const sessao = {
+            artesaoId: registro.artesaoId,
+            foto: registro.foto,
+            nome: registro.nome,
+            perfil: registro.perfil,
+            versaoAdmin: registro.versaoAdmin
+        };
         if (sessao.perfil === "painel-artesao") {
             const artesao = lerBase().artesaos.find(function (item) {
                 return item.id === sessao.artesaoId;
@@ -419,28 +518,110 @@ function obterSessao() {
     }
 }
 
-/** Persiste a sessão localmente ou somente nesta aba. */
+/** Token aleatório de 32 bytes, em base64. */
+function gerarToken() {
+    return codificarBytes(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+/**
+ * Persiste a sessão localmente ou somente nesta aba.
+ * Com "lembrar", ela dura mais, mas também tem prazo (PRAZOS_SESSAO).
+ */
 function salvarSessao(sessao, lembrar = true) {
     const armazenamento = lembrar ? localStorage : sessionStorage;
     encerrarSessao();
-    const identidade = {
+    const agora = Date.now();
+    const token = gerarToken();
+    const sessoes = lerSessoes();
+    Object.keys(sessoes).forEach(function (chave) {
+        if (sessaoVencida(sessoes[chave], agora)) {
+            delete sessoes[chave];
+        }
+    });
+    sessoes[token] = {
         artesaoId: sessao.artesaoId,
+        criadaEm: agora,
         foto: sessao.foto,
+        lembrar: Boolean(lembrar),
         nome: sessao.nome,
         perfil: sessao.perfil,
-        versaoAdmin: sessao.perfil === "painel-liceu" ? lerBase().versaoAdmin : undefined
+        versaoAdmin: sessao.perfil === "painel-liceu" ? lerBase().versaoAdmin : undefined,
+        ultimoUso: agora
     };
-    armazenamento.setItem(CHAVE_SESSAO, JSON.stringify(identidade));
+    gravarSessoes(sessoes);
+    armazenamento.setItem(CHAVE_SESSAO, JSON.stringify({token}));
 }
 
 function encerrarSessao() {
+    const token = lerTokenSessao();
+    if (token) {
+        const sessoes = lerSessoes();
+        delete sessoes[token];
+        gravarSessoes(sessoes);
+    }
     localStorage.removeItem(CHAVE_SESSAO);
     sessionStorage.removeItem(CHAVE_SESSAO);
+}
+
+// ===== Limite de tentativas de login =====
+
+function lerTentativas() {
+    try {
+        const tentativas = JSON.parse(localStorage.getItem(CHAVE_TENTATIVAS));
+        return tentativas && typeof tentativas === "object" ? tentativas : {};
+    } catch (ignore) {
+        return {};
+    }
+}
+
+/** Minutos até liberar o e-mail, ou 0 se ainda pode tentar. */
+function minutosBloqueado(email, agora = Date.now()) {
+    const registro = lerTentativas()[email];
+    if (!registro || agora - registro.inicio >= ESPERA_TENTATIVAS
+            || registro.falhas < MAXIMO_TENTATIVAS) {
+        return 0;
+    }
+    return Math.ceil((registro.inicio + ESPERA_TENTATIVAS - agora) / MINUTO);
+}
+
+function registrarFalha(email, agora = Date.now()) {
+    const tentativas = lerTentativas();
+    Object.keys(tentativas).forEach(function (chave) {
+        if (agora - tentativas[chave].inicio >= ESPERA_TENTATIVAS) {
+            delete tentativas[chave];
+        }
+    });
+    const registro = tentativas[email] || {falhas: 0, inicio: agora};
+    registro.falhas += 1;
+    tentativas[email] = registro;
+    localStorage.setItem(CHAVE_TENTATIVAS, JSON.stringify(tentativas));
+}
+
+function limparFalhas(email) {
+    const tentativas = lerTentativas();
+    delete tentativas[email];
+    localStorage.setItem(CHAVE_TENTATIVAS, JSON.stringify(tentativas));
+}
+
+/** Refaz o hash de uma senha antiga com o número atual de iterações. */
+async function atualizarCredencial(artesaoId, senha) {
+    const credencial = await criarCredencial(senha);
+    const base = lerBase();
+    if (credencialDesatualizada(base.credenciais[artesaoId])) {
+        base.credenciais[artesaoId] = credencial;
+        gravarBase(base);
+    }
 }
 
 /** Autenticação acadêmica local: nunca usar senhas reais. */
 async function autenticar(email, senha, lembrar = true) {
     let endereco = email.trim().toLowerCase();
+    const digitado = endereco;
+    const espera = minutosBloqueado(digitado);
+    if (espera > 0) {
+        throw new Error("Muitas tentativas com senha errada. Tente de novo em "
+            + espera + (espera === 1 ? " minuto." : " minutos."));
+    }
     const usuarios = await lerColecaoInicial("usuarios");
     const contaPadrao = usuarios.find(function (item) {
         return item.email === endereco && (item.perfil === "painel-liceu" || item.senha === senha);
@@ -456,6 +637,7 @@ async function autenticar(email, senha, lembrar = true) {
         const valida = credencial ? await conferirCredencial(senha, credencial)
             : contaPadrao.senha === senha;
         if (!valida) {
+            registrarFalha(digitado);
             throw new Error("E-mail ou senha inválidos.");
         }
         sessao = await sessaoDemonstracao("painel-liceu");
@@ -470,7 +652,11 @@ async function autenticar(email, senha, lembrar = true) {
         );
         if (!artesao || (artesao.status !== "ativo"
                 && !artesao.cadastroPendente) || !valida) {
+            registrarFalha(digitado);
             throw new Error("E-mail ou senha inválidos, ou conta inativa.");
+        }
+        if (credencialDesatualizada(credenciais[artesao.id])) {
+            await atualizarCredencial(artesao.id, senha);
         }
         sessao = {
             artesaoId: artesao.id,
@@ -479,6 +665,7 @@ async function autenticar(email, senha, lembrar = true) {
             perfil: "painel-artesao"
         };
     }
+    limparFalhas(digitado);
     salvarSessao(sessao, lembrar);
     return sessao;
 }
@@ -944,8 +1131,7 @@ async function alterarSenha(atual, nova, confirmar) {
     }
     gravarBase(base);
     if (admin) {
-        const armazenamento = sessionStorage.getItem(CHAVE_SESSAO) ? sessionStorage : localStorage;
-        armazenamento.setItem(CHAVE_SESSAO, JSON.stringify(Object.assign({}, sessao, {versaoAdmin: base.versaoAdmin})));
+        salvarSessao(sessao, !sessionStorage.getItem(CHAVE_SESSAO));
     }
 }
 
@@ -956,7 +1142,9 @@ export {
     carregarPermissoes,
     salvarPermissoes,
     alterarSenha,
+    ITERACOES_SENHA,
     MAXIMO_ALT_CARROSSEL,
+    PRAZOS_SESSAO,
     MAXIMO_FOTOS_CARROSSEL,
     atualizarStatusTrabalho,
     autenticar,

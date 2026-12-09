@@ -5,7 +5,7 @@
  */
 
 import {ROTAS} from "./rotas.js";
-import {abrirSubdialogo, criarDialogo, criarStatus, escaparHtml, icone, mostrarAviso} from "./componentes.js";
+import {abrirSubdialogo, criarDialogo, criarStatus, escaparHtml, html, icone, mostrarAviso} from "./componentes.js";
 import {carregarConfiguracoes, carregarTrabalhos, encerrarSessao, obterSessao} from "./dados.js";
 
 import {abrirAlteracaoSenha} from "./senha.js";
@@ -187,13 +187,12 @@ async function abrirNotificacoes() {
         const texto = sessao.perfil === "painel-liceu"
             ? " trabalho(s) aguardando análise."
             : " trabalho(s) com atualizações de publicação ou análise.";
-        const modal = criarDialogo("Notificações", "<p>"
-            + itens.length + texto + "</p><ul class=\"pilha\">"
-            + itens.map(function (item) {
-                return "<li>" + escaparHtml(item.titulo) + " " + criarStatus(item.status) + "</li>";
-            }).join("") + "</ul>",
-            '<a class="btn btn--primario" href="' + destino
-            + '">Ver trabalhos</a>', {raiz: painel, tamanho: "pequeno"});
+        const modal = criarDialogo("Notificações",
+            html`<p>${itens.length}${texto}</p><ul class="pilha">${itens.map(function (item) {
+                return html`<li>${item.titulo} ${criarStatus(item.status)}</li>`;
+            })}</ul>`,
+            html`<a class="btn btn--primario" href="${destino}">Ver trabalhos</a>`,
+            {raiz: painel, tamanho: "pequeno"});
         modal.querySelector("a").addEventListener("click", function () {
             modal.close();
         });
@@ -209,13 +208,21 @@ function abrirMenuUsuario() {
         ? "#/painel-artesao/meu-perfil" : "#/painel-liceu";
     const botao = document.querySelector('[data-acao="menu-usuario"]');
     botao.setAttribute("aria-expanded", "true");
-    const modal = criarDialogo("Minha conta", "<p>"
-        + escaparHtml(sessao.nome) + "</p>",
-        '<a class="btn btn--secundario" href="' + destino + '">'
-        + (sessao.perfil === "painel-artesao" ? "Meu perfil" : "Meu painel")
-        + '</a><button class="btn btn--secundario" type="button" data-senha>Alterar senha</button><a class="btn btn--secundario" href="#/inicio">'
-        + 'Voltar ao Portal</a><button class="btn btn--primario"'
-        + ' type="button" data-sair>Sair</button>',
+    const rotulo = (
+        sessao.perfil === "painel-artesao"
+        ? "Meu perfil"
+        : "Meu painel"
+    );
+    const modal = criarDialogo("Minha conta", html`<p>${sessao.nome}</p>`,
+        html`${[
+            html`<a class="btn btn--secundario" href="${destino}">${rotulo}`,
+            html`</a>`,
+            html`<button class="btn btn--secundario" type="button" data-senha>Alterar senha</button>`,
+            html`<a class="btn btn--secundario" href="#/inicio">Voltar ao`,
+            html` Portal</a>`,
+            html`<button class="btn btn--primario" type="button"`,
+            html` data-sair>Sair</button>`
+        ]}`,
         {raiz: document.querySelector(".painel"), tamanho: "medio"});
     modal.querySelector(".modal__acoes").classList.add("modal__acoes--grade");
     modal.addEventListener("close", function () {
@@ -237,11 +244,13 @@ function abrirMenuUsuario() {
 /** Confirma o encerramento da sessão e volta ao portal. */
 function sair() {
     const modal = criarDialogo("Deseja sair do painel?",
-        "<p>Você poderá entrar novamente com sua conta.</p>",
-        '<button type="button" class="btn btn--secundario"'
-        + ' data-fechar-modal>Cancelar</button>'
-        + '<button type="button" class="btn btn--primario"'
-        + ' data-confirmar-sair>Sair</button>',
+        html`<p>Você poderá entrar novamente com sua conta.</p>`,
+        html`${[
+            html`<button type="button" class="btn btn--secundario"`,
+            html` data-fechar-modal>Cancelar</button>`,
+            html`<button type="button" class="btn btn--primario"`,
+            html` data-confirmar-sair>Sair</button>`
+        ]}`,
         {raiz: document.querySelector(".painel"), tamanho: "pequeno"});
     modal.querySelector("[data-confirmar-sair]").addEventListener(
         "click", function () {

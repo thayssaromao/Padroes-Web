@@ -1,17 +1,16 @@
 /*jslint browser */
 import {alterarSenha} from "./dados.js";
-import {criarCampoSenha, criarDialogo, mostrarAviso} from "./componentes.js";
+import {criarCampoSenha, criarDialogo, html, mostrarAviso} from "./componentes.js";
 
 /** Troca autenticada disponível aos dois papéis, com confirmação e feedback. */
 function abrirAlteracaoSenha() {
-    const modal = criarDialogo("Alterar senha", '<form class="pilha" id="alterar-senha-form">'
-        + criarCampoSenha("senha-atual", "atual", "Senha atual", true)
-        + criarCampoSenha("senha-nova", "nova", "Nova senha", true)
-        + criarCampoSenha("senha-confirmar", "confirmar", "Confirmar nova senha", true)
-        + '<p>Use de 8 a 12 caracteres, com número e símbolo.</p>'
-        + '<p role="status" data-erro></p></form>',
-    '<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>'
-        + '<button type="submit" form="alterar-senha-form" class="btn btn--primario">Salvar senha</button>');
+    const modal = criarDialogo("Alterar senha", html`<form class="pilha" id="alterar-senha-form">
+        ${criarCampoSenha("senha-atual", "atual", "Senha atual", true)}
+        ${criarCampoSenha("senha-nova", "nova", "Nova senha", true)}
+        ${criarCampoSenha("senha-confirmar", "confirmar", "Confirmar nova senha", true)}
+        <p>Use de 8 a 12 caracteres, com número e símbolo.</p><p role="status" data-erro></p></form>`,
+        html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+        <button type="submit" form="alterar-senha-form" class="btn btn--primario">Salvar senha</button>`);
     modal.querySelector("form").addEventListener("submit", async function (evento) {
         evento.preventDefault();
         const botao = modal.querySelector('[type="submit"]');

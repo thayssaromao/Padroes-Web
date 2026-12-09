@@ -646,7 +646,7 @@ Todos os popups usam o elemento nativo **`<dialog>`** aberto com `showModal()` (
 | Ambos › "Sair" | "Deseja sair do painel?" | Confirmação |
 | Ambos › sino / avatar | Notificações / menu do usuário | Dropdown |
 
-Os diálogos de conteúdo variável são montados por `criarDialogo(titulo, corpo, acoes, opcoes)` em `js/componentes.js`, que reutiliza fechamento, backdrop, foco nativo e remoção após fechar. `opcoes` aceita `raiz` e `tamanho`; o padrão é o conteúdo atual e tamanho médio. Textos provenientes de registros devem passar por `escaparHtml` antes de entrar no corpo HTML.
+Os diálogos de conteúdo variável são montados por `criarDialogo(titulo, corpo, acoes, opcoes)` em `js/componentes.js`, que reutiliza fechamento, backdrop, foco nativo e remoção após fechar. `opcoes` aceita `raiz` e `tamanho`; o padrão é o conteúdo atual e tamanho médio. `corpo` e `acoes` são montados com o template `` html`...` ``, que escapa sozinho todo valor interpolado (veja [SEGURANCA.md](SEGURANCA.md)). Uma string comum passada nesses parâmetros aparece como texto, e não como HTML. O mesmo vale para `opcoes.acoes` de `criarCardProduto`.
 
 No MVP, notificações e menu da conta da topbar reutilizam esse diálogo; notificações mostram o estado atual dos trabalhos. Gestão de taxonomias, senha administrativa e permissões continua futura e desabilitada. O inventário não amplia o escopo definido nas especificações.
 
@@ -729,6 +729,8 @@ assets/img/                   imagens (placeholders trocáveis)
       + escaparHtml(texto)
       + "</p>"
   );
+  // Em código novo, prefira o template html``, que escapa sozinho:
+  return html`<p class="meta">${texto}</p>`;
   const rotulo = (
       ativo
       ? "Ativo"

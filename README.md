@@ -15,7 +15,7 @@ Projeto de extensão acadêmica desenvolvido para a disciplina de **Padrões Web
 
 ## 🎨 Design System
 
-O guia visual e de código está em [`docs/DESIGN.md`](docs/DESIGN.md): tokens, componentes, layouts, padrão de popups e checklist de entrega de cada página. As imagens são placeholders trocáveis: veja [`assets/img/LEIAME.md`](assets/img/LEIAME.md).
+O guia visual e de código está em [`docs/DESIGN.md`](docs/DESIGN.md): tokens, componentes, layouts, padrão de popups e checklist de entrega de cada página. As proteções de segurança (sessão, CSP, montagem segura de HTML) e o que configurar na hospedagem estão em [`docs/SEGURANCA.md`](docs/SEGURANCA.md). As imagens são placeholders trocáveis: veja [`assets/img/LEIAME.md`](assets/img/LEIAME.md).
 
 ---
 
