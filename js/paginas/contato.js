@@ -5,6 +5,8 @@
  * Guia: docs/DESIGN.md §10.2.
  */
 
+import {carregarConfiguracoes} from "../dados.js";
+
 const ENDERECO_ENVIO = "https://api.web3forms.com/submit";
 
 /** Chave pública do Web3Forms (feita para ficar no front-end). */
@@ -73,6 +75,22 @@ async function enviarMensagem(evento) {
  * @param {HTMLElement} raiz o <main id="conteudo"> com a parcial
  */
 function iniciarContato(raiz) {
+    const dados = carregarConfiguracoes();
+    const canais = raiz.querySelector(".contato-canais");
+    const whatsapp = canais.querySelector('a[href*="whatsapp"]');
+    const instagram = canais.querySelector('a[href*="instagram"]');
+    const email = canais.querySelector('a[href^="mailto:"]');
+    email.href = "mailto:" + dados.email;
+    email.querySelector(".card-atalho__descricao").textContent = dados.email;
+    whatsapp.closest("li").hidden = !dados.whatsapp;
+    whatsapp.href = dados.whatsapp.startsWith("https://") ? dados.whatsapp
+        : "https://wa.me/" + dados.whatsapp.replace(/\D/g, "");
+    instagram.closest("li").hidden = !dados.instagram;
+    instagram.href = dados.instagram.startsWith("https://") ? dados.instagram
+        : "https://www.instagram.com/" + dados.instagram.replace(/^@/, "") + "/";
+    const identificacao = document.createElement("p");
+    identificacao.textContent = dados.nome + (dados.telefone ? " — " + dados.telefone : "");
+    canais.querySelector("header").append(identificacao);
     const formulario = raiz.querySelector("#contato-form");
     if (formulario) {
         formulario.addEventListener("submit", enviarMensagem);

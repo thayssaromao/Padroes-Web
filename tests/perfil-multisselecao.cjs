@@ -44,6 +44,8 @@ const base = process.env.PORTAL_URL || 'http://127.0.0.1:8091/';
             assert.doesNotMatch(await page.locator('[data-previa-tecnicas]').innerText(), /Bordado/);
             for (const width of [320, 375, 768, 1440]) {
                 await page.setViewportSize({width, height: 1000});
+                // A alteração do viewport pode anteceder o recálculo das media queries.
+                await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             }
             // Novo/Editar trabalho usa as mesmas opções visuais, com múltiplas escolhas.
@@ -73,6 +75,8 @@ const base = process.env.PORTAL_URL || 'http://127.0.0.1:8091/';
             assert.equal(await ceramica.evaluate(e => e.validity.valid), true);
             for (const width of [320, 375, 768, 1440]) {
                 await page.setViewportSize({width, height: 1000});
+                // A alteração do viewport pode anteceder o recálculo das media queries.
+                await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             }
             assert.deepEqual(errors, []);

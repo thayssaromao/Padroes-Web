@@ -12,6 +12,12 @@ import {
 } from "../../componentes.js";
 
 const POR_PAGINA = 5;
+const listagens = new WeakMap();
+
+function estadoListagem(raiz) { return listagens.get(raiz)?.obter(); }
+function restaurarListagem(raiz, estado) {
+    if (estado) { listagens.get(raiz)?.restaurar(estado); }
+}
 
 /**
  * Minúsculas e sem acentos, para comparar textos na busca.
@@ -211,10 +217,25 @@ function ligarListagem(raiz, config) {
             exibir(true);
         }
     });
+    listagens.set(raiz, {
+        obter: function () {
+            return {busca: busca.value, ordem: ordem?.value, pagina,
+                filtros: campos.map(function (campo) { return campo.value; })};
+        },
+        restaurar: function (estado) {
+            busca.value = estado.busca;
+            if (ordem) { ordem.value = estado.ordem; }
+            campos.forEach(function (campo, indice) { campo.value = estado.filtros[indice] || ""; });
+            pagina = estado.pagina;
+            exibir();
+        }
+    });
     exibir();
 }
 
 export {
+    estadoListagem,
+    restaurarListagem,
     criarOpcoes,
     ligarListagem,
     preencherFiltroCategorias

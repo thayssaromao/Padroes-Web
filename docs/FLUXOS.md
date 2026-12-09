@@ -21,11 +21,11 @@ O roteador resolve o caminho antes do `?` no hash. O layout, a navegação e as 
 | Artesão | Novo/editar `#/painel-artesao/novo-trabalho` | Sidebar/trabalhos/motivo → rascunhos/status | Dados, múltiplas categorias/técnicas, imagens, preço opcional, rascunho, envio, cancelamento confirmado; edição recebe `?id=` |
 | Artesão | Status `#/painel-artesao/status-publicacoes` | Sidebar/envio → motivo/edição/produto | Resumos, busca/status/ordem, motivo, reenvio e ações conforme estado |
 | Liceu | Início `#/painel-liceu` | Login/sidebar → pendentes/cadastro/artesãos | Resumos reais, trabalhos pendentes e atalhos |
-| Liceu | Artesãos `#/painel-liceu/artesaos` | Sidebar/cadastro → perfil/edição/acesso | Busca/filtros/ordem, paginação, ativar/desativar, redefinir senha |
+| Liceu | Artesãos `#/painel-liceu/artesaos` | Sidebar/cadastro → perfil/edição/acesso | Busca/filtros/ordem, paginação, Ativo/Inativo na edição; revogar/restaurar acesso, redefinir senha e excluir cadastro com confirmação pela senha do administrador em Mais ações |
 | Liceu | Cadastro `#/painel-liceu/cadastrar-artesao` | Sidebar/dashboard → listagem | Nome/e-mail, senha/confirmar, perfil inicial, nicho/técnicas, contatos e cancelar |
 | Liceu | Pendentes `#/painel-liceu/trabalhos-pendentes` | Sidebar/dashboard → modal de análise | Busca/filtros/ordem/paginação, métricas, aprovar ou rejeitar com motivo |
 | Liceu | Publicações `#/painel-liceu/publicacoes` | Sidebar → detalhes/edição | Busca/filtros/ordem/paginação, ocultar/republicar, excluir com confirmação |
-| Liceu | Configurações `#/painel-liceu/configuracoes` | Sidebar → consulta | Fora do MVP: controles desabilitados e listas predefinidas consultáveis |
+| Liceu | Configurações `#/painel-liceu/configuracoes` | Sidebar → edição/diálogos | Dados institucionais, preferências, gestão de categorias/técnicas com descrição pública, senha e permissões por artesão |
 | Compartilhada | Topbar/sidebar/footer | Painéis → perfil/painel/ajuda/sobre/portal | Resumo de notificações baseado nos dados, menu da conta, gaveta móvel e saída confirmada |
 | Fallback | Hash não registrado | Qualquer link desconhecido → início | Página não encontrada |
 
@@ -47,7 +47,7 @@ Status são badges estáticos com ícone; ações permanecem em botões distinto
 
 ## Fora do MVP e dependências
 
-Não existem venda/checkout, permissões administrativas configuráveis, edição dinâmica de taxonomias ou recuperação automática por e-mail. Dados entre dispositivos, autenticação segura, envio de credenciais e armazenamento de mídia em servidor exigem backend. Conteúdo institucional definitivo, fotos reais e vídeo dependem da equipe/Liceu; a paleta digital proposta está documentada no design system.
+Não existem venda/checkout ou recuperação automática por e-mail. Permissões por artesão e edição dinâmica de taxonomias funcionam na base local; papéis de administração e moderação permanecem exclusivos do Liceu. Dados entre dispositivos, autenticação segura, envio de credenciais e armazenamento de mídia em servidor exigem backend. Conteúdo institucional definitivo, fotos reais e vídeo dependem da equipe/Liceu; a paleta digital proposta está documentada no design system.
 
 
 ## Cadastro e compatibilidade dos dados locais
@@ -75,3 +75,18 @@ produtos, cards, detalhes e contagens de saberes refletem todas as classificaç�
 A base inicial está em `data/banco.json`; trabalhos antigos com campos singulares
 continuam legíveis sem limpeza do armazenamento. As gravações usam listas sem
 duplicatas e preservam as regras de propriedade, bloqueio e moderação.
+
+## Retorno entre diálogos e encerramento de cadastro
+
+- Gerenciamento de categorias/técnicas → adicionar, editar ou excluir → seta Voltar,
+  Cancelar ou Escape retoma a mesma lista, preservando busca, rolagem e foco.
+- Acesso do artesão → revogar/restaurar, redefinir senha ou excluir cadastro → seta
+  Voltar retorna ao menu anterior. Após salvar, os dados do menu são atualizados.
+- Menu da conta → alterar senha ou confirmar saída → seta Voltar retoma o menu.
+- Aprovação/rejeição → seta Voltar retorna à análise antes da decisão final.
+- Revogar acesso torna a conta inativa, preserva o cadastro e os trabalhos e permite
+  reativação. Excluir cadastro exige a senha atual do administrador, remove as credenciais e
+  permissões locais do artesão, retira perfil e trabalhos de todas as listagens e invalida
+  sessões antigas. Não há restauração pela interface; um novo acesso exige novo cadastro.
+- Exclusão usa marcação local, com todos os trabalhos vinculados retirados na mesma
+  escrita. Falha de armazenamento não confirma uma exclusão parcial.

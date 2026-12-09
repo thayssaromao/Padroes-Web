@@ -6,14 +6,18 @@
  */
 
 import {
+    abrirSubdialogo,
     criarChips,
     criarStatus,
-    escaparHtml
+    escaparHtml,
+    prepararAcoes
 } from "../../componentes.js";
 import {
     buscarArtesao,
     carregarCategorias,
-    salvarArtesao
+    salvarArtesao,
+    excluirCadastroArtesao,
+    trabalhosDoArtesao
 } from "../../dados.js";
 import {
     acoesFormulario,
@@ -57,6 +61,7 @@ async function editarArtesao(id) {
     const modal = dialogo("Editar artesão", "<form>"
         + campo("nome", "Nome completo *", artesao.nome, "text", true)
         + campo("email", "E-mail *", artesao.email, "email", true)
+        + selecionarCampo("status", "Status da conta", ["ativo", "inativo"], [artesao.status])
         + campo("empreendimento", "Empreendimento", artesao.empreendimento)
         + campo("cidade", "Cidade", artesao.cidade)
         + selecionarCampo("categorias", "Categorias (selecione uma ou mais)",
@@ -67,6 +72,9 @@ async function editarArtesao(id) {
         + campo("whatsapp", "WhatsApp", artesao.whatsapp, "tel")
         + campo("instagram", "Instagram / Rede social", artesao.instagram)
         + acoesFormulario() + "</form>");
+    modal.querySelectorAll('[name="status"] option').forEach(function (opcao) {
+        opcao.textContent = opcao.value === "ativo" ? "Ativo" : "Inativo";
+    });
     ligarSalvar(modal, async function (campos) {
         if (!campos.nome.value.trim()) {
             throw new Error("Informe o nome do artesão.");
@@ -80,6 +88,7 @@ async function editarArtesao(id) {
             empreendimento: campos.empreendimento.value.trim(),
             instagram: campos.instagram.value.trim(),
             nome: campos.nome.value.trim(),
+            status: campos.status.value,
             tecnicas: Array.from(campos.tecnicas.selectedOptions,
                 function (opcao) { return opcao.value; }),
             whatsapp: campos.whatsapp.value.trim()
@@ -89,52 +98,75 @@ async function editarArtesao(id) {
 
 async function abrirMenuArtesao(id) {
     const marco = document.getElementById("conteudo").firstElementChild;
-    const artesao = await buscarArtesao(id);
-    if (!artesao || !marco.isConnected) {
-        return;
+    let artesao = await buscarArtesao(id);
+    if (!artesao || !marco.isConnected) { return; }
+    const modal = dialogo("Acesso de " + artesao.nome, "");
+
+    function desenhar() {
+        const ativo = artesao.status === "ativo";
+        modal.querySelector(".modal__corpo").innerHTML = "<p>" + criarStatus(artesao.status)
+            + '</p><p>' + (ativo
+                ? 'Revogar acesso torna a conta inativa, impede login e retira o perfil e os trabalhos do portal. Os dados são preservados para reativação.'
+                : 'Este acesso está revogado. Restaurar acesso reativa a conta, permite login e devolve ao portal o perfil e os trabalhos publicados.') + '</p>'
+            + '<p>Excluir cadastro encerra a conta e retira seu perfil e todos os trabalhos. Não há restauração pela interface.</p>'
+            + '<div class="modal__acoes"><button type="button" class="btn btn--secundario" data-alterar-status>'
+            + (ativo ? "Revogar acesso" : "Restaurar acesso") + '</button>'
+            + '<button type="button" class="btn btn--secundario" data-senha>Redefinir senha</button>'
+            + '<button type="button" class="btn btn--perigo" data-excluir-cadastro>Excluir cadastro</button></div>';
+        prepararAcoes(modal);
     }
-    const ativo = artesao.status === "ativo";
-    const modal = dialogo("Acesso de " + artesao.nome,
-        "<p>" + criarStatus(artesao.status) + "</p><p>"
-        + "Desativar o cadastro retira o perfil e os trabalhos do portal "
-        + "e impede novos acessos enquanto estiver inativo.</p>"
-        + "<div class=\"modal__acoes\"><button type=\"button\""
-        + " class=\"btn btn--secundario\" data-alterar-status>"
-        + (ativo ? "Desativar artesão" : "Ativar artesão") + "</button>"
-        + "<button type=\"button\" class=\"btn btn--secundario\""
-        + " data-senha>Redefinir senha</button></div>"
-        + "<p role=\"alert\" data-erro></p>");
-    modal.querySelector("[data-alterar-status]").addEventListener(
-        "click", function () {
-            modal.close();
-            const confirmar = dialogo(ativo ? "Desativar artesão?"
-                : "Ativar artesão?", "<form><p>"
-                + escaparHtml(artesao.nome) + "</p>"
-                + acoesFormulario(ativo ? "Desativar" : "Ativar")
-                + "</form>", "pequeno");
-            ligarSalvar(confirmar, async function () {
-                await salvarArtesao(Object.assign({}, artesao, {
-                    status: ativo ? "inativo" : "ativo"
-                }));
-            }, "Status do artesão atualizado.");
+    async function atualizar() {
+        artesao = await buscarArtesao(id);
+        if (artesao) { desenhar(); }
+    }
+    desenhar();
+    modal.addEventListener("click", function (evento) {
+        if (evento.target.closest("[data-alterar-status]")) {
+            const ativo = artesao.status === "ativo";
+            abrirSubdialogo(modal, function () {
+                const confirmar = dialogo(ativo ? "Revogar acesso?" : "Restaurar acesso?",
+                    "<form><p>" + escaparHtml(artesao.nome) + "</p><p>"
+                    + (ativo ? "A conta ficará inativa. O perfil e os trabalhos sairão do portal, mas os dados serão preservados para uma possível reativação."
+                        : "A conta voltará a permitir login e os trabalhos publicados retornarão ao portal.")
+                    + "</p>" + acoesFormulario(ativo ? "Revogar acesso" : "Restaurar acesso") + "</form>", "pequeno");
+                ligarSalvar(confirmar, async function () {
+                    await salvarArtesao(Object.assign({}, artesao, {status: ativo ? "inativo" : "ativo"}));
+                }, ativo ? "Acesso revogado. A conta está inativa." : "Acesso restaurado.");
+                return confirmar;
+            }, {aoRetornar: atualizar});
         }
-    );
-    modal.querySelector("[data-senha]").addEventListener("click", function () {
-        modal.close();
-        const senha = dialogo("Redefinir senha provisória", "<form>"
-            + campo("senha", "Nova senha provisória *", "", "password", true)
-            + campo("confirmar", "Confirmar senha *", "", "password", true)
-            + acoesFormulario("Redefinir senha") + "</form>", "pequeno");
-        senha.querySelector("[name=senha]").minLength = 6;
-        ligarSalvar(senha, async function (campos) {
-            if (campos.senha.value !== campos.confirmar.value) {
-                throw new Error("As senhas não conferem.");
-            }
-            await salvarArtesao(Object.assign({}, artesao, {
-                senha: campos.senha.value
-            }));
-        }, "Senha provisória redefinida neste navegador.");
+        if (evento.target.closest("[data-senha]")) {
+            abrirSubdialogo(modal, function () {
+                const senha = dialogo("Redefinir senha provisória", "<form>"
+                    + campo("senha", "Nova senha provisória *", "", "password", true)
+                    + campo("confirmar", "Confirmar senha *", "", "password", true)
+                    + acoesFormulario("Redefinir senha") + "</form>", "pequeno");
+                senha.querySelector("[name=senha]").minLength = 6;
+                ligarSalvar(senha, async function (campos) {
+                    if (campos.senha.value !== campos.confirmar.value) { throw new Error("As senhas não conferem."); }
+                    await salvarArtesao(Object.assign({}, artesao, {senha: campos.senha.value}));
+                }, "Senha provisória redefinida neste navegador.");
+                return senha;
+            });
+        }
+        if (evento.target.closest("[data-excluir-cadastro]")) {
+            abrirSubdialogo(modal, async function () {
+                const trabalhos = await trabalhosDoArtesao(id);
+                const excluir = dialogo("Excluir cadastro de artesão?", "<form><p><strong>"
+                    + escaparHtml(artesao.nome) + '</strong></p><p class="texto-suave">'
+                    + escaparHtml(artesao.email) + '</p><p>A conta será encerrada, e o perfil e '
+                    + trabalhos.length + ' trabalho(s) sairão do portal e dos painéis. Essa exclusão não pode ser desfeita pela interface.</p>'
+                    + campo("senhaAdministrador", "Digite sua senha de administrador para confirmar", "", "password", true)
+                    + acoesFormulario("Excluir cadastro") + "</form>", "medio");
+                excluir.querySelector('[type="submit"]').classList.replace("btn--primario", "btn--perigo");
+                ligarSalvar(excluir, async function (campos) {
+                    await excluirCadastroArtesao(id, campos.senhaAdministrador.value);
+                }, "Cadastro excluído. O acesso foi encerrado e os trabalhos foram retirados do portal.");
+                return excluir;
+            }, {encerrarAoSalvar: true});
+        }
     });
+    return modal;
 }
 
 export {

@@ -6,12 +6,14 @@
  */
 
 import {
+    adicionarVoltarDialogo,
     criarCampoSenha,
     criarDialogo,
     escaparHtml,
     mostrarAviso,
     prepararAcoes
 } from "../../componentes.js";
+import {estadoListagem, restaurarListagem} from "./listagem.js";
 import {montarArtesaos} from "./artesaos.js";
 import {montarCadastro} from "./cadastro.js";
 import {montarInicio} from "./inicio.js";
@@ -20,7 +22,9 @@ import {montarPublicacoes} from "./publicacoes.js";
 
 /** Monta um diálogo usando exclusivamente a anatomia do design system. */
 function dialogo(titulo, conteudo, tamanho = "medio") {
-    return criarDialogo(titulo, conteudo, "", {tamanho});
+    const modal = criarDialogo(titulo, conteudo, "", {tamanho});
+    adicionarVoltarDialogo(modal, function () { modal.close("voltar"); });
+    return modal;
 }
 
 /** Recarrega apenas a parcial atual após uma mutação confirmada. */
@@ -28,6 +32,9 @@ async function atualizarAba() {
     const raiz = document.getElementById("conteudo");
     const marco = raiz.firstElementChild;
     const hash = window.location.hash;
+    const estado = estadoListagem(raiz);
+    const rolagem = {x: window.scrollX, y: window.scrollY,
+        tabela: raiz.querySelector(".tabela-container")?.scrollLeft || 0};
     if (!hash.startsWith("#/painel-liceu")) {
         return;
     }
@@ -50,8 +57,18 @@ async function atualizarAba() {
     if (!marco.isConnected || window.location.hash !== hash) {
         return;
     }
-    raiz.innerHTML = html;
+    const parcial = document.createElement("div");
+    parcial.innerHTML = html;
+    // Diálogos em um fluxo continuam conectados, inclusive os suspensos.
+    Array.from(raiz.childNodes).forEach(function (no) {
+        if (no.nodeName !== "DIALOG") { no.remove(); }
+    });
+    raiz.prepend(...parcial.childNodes);
     await inicios[aba](raiz);
+    restaurarListagem(raiz, estado);
+    const tabela = raiz.querySelector(".tabela-container");
+    if (tabela) { tabela.scrollLeft = rolagem.tabela; }
+    window.scrollTo(rolagem.x, rolagem.y);
     prepararAcoes(raiz);
 }
 
@@ -127,9 +144,9 @@ function ligarSalvar(modal, salvar, mensagem) {
             if (!modal.isConnected) {
                 return;
             }
-            modal.close();
-            mostrarAviso(mensagem);
             await atualizarAba();
+            modal.close("salvo");
+            mostrarAviso(mensagem);
         } catch (erro) {
             const alvo = formulario.querySelector("[data-erro]");
             alvo.textContent = erro.message || "Não foi possível salvar.";
