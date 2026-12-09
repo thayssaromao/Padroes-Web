@@ -1,0 +1,10 @@
+/* Navegação entre diálogos: ação com seta, rótulo e alvo acessível. */
+.modal__voltar {
+    align-self: flex-start;
+    min-height: var(--alvo-acao);
+    margin-bottom: var(--espaco-3);
+}
+
+.modal__voltar[hidden] {
+    display: none;
+}
