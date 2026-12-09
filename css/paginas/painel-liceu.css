@@ -389,6 +389,193 @@
     text-align: left;
 }
 
+/* Categorias e técnicas: grupos legíveis e gestão com ações alinhadas. */
+.taxonomias-resumo {
+    display: grid;
+    gap: var(--espaco-5);
+}
+
+.taxonomia-grupo {
+    display: grid;
+    gap: var(--espaco-4);
+    min-width: 0;
+}
+
+.taxonomia-grupo + .taxonomia-grupo {
+    padding-top: var(--espaco-5);
+    border-top: 1px solid var(--cor-borda);
+}
+
+.taxonomia-grupo__cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-2) var(--espaco-3);
+}
+
+.taxonomia-grupo__cabecalho h3 {
+    font-size: var(--fonte-corpo);
+}
+
+.taxonomia-grupo__contagem,
+.gestao-taxonomias__contagem {
+    color: var(--cor-texto-suave);
+    font-size: var(--fonte-pequena);
+}
+
+.taxonomia-grupo__descricao {
+    margin-top: var(--espaco-1);
+    color: var(--cor-texto-suave);
+    font-size: var(--fonte-pequena);
+}
+
+.taxonomia-grupo__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-3);
+}
+
+.taxonomia-grupo__acoes > .btn {
+    flex: 1 1 12rem;
+}
+
+.modal--gestao-taxonomias[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal--gestao-taxonomias .modal__corpo {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal--gestao-taxonomias .modal__acoes {
+    flex-shrink: 0;
+    margin-top: var(--espaco-4);
+}
+
+.gestao-taxonomias {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: var(--espaco-4);
+}
+
+.gestao-taxonomias > :not(.gestao-taxonomias__painel) {
+    flex-shrink: 0;
+}
+
+.gestao-taxonomias > [data-erro]:empty {
+    display: none;
+}
+
+.gestao-taxonomias__painel {
+    flex: 1 1 auto;
+    min-height: var(--alvo-acao);
+    max-height: 46vh;
+    padding: var(--espaco-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-medio);
+    background-color: var(--cor-superficie-forte);
+}
+
+.gestao-taxonomias__painel > .texto-suave {
+    margin-top: var(--espaco-4);
+}
+
+.gestao-taxonomias__barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--espaco-3);
+}
+
+.gestao-taxonomias__barra .campo {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.gestao-taxonomias__barra > .btn {
+    min-height: var(--alvo-acao);
+}
+
+.gestao-taxonomias__lista {
+    display: grid;
+    gap: var(--espaco-3);
+    padding: 0;
+    list-style: none;
+}
+
+.gestao-taxonomias__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-3);
+    padding: var(--espaco-4);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-pequeno);
+    background-color: var(--cor-superficie-card);
+}
+
+.gestao-taxonomias__texto {
+    display: grid;
+    gap: var(--espaco-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gestao-taxonomias__nome {
+    font-size: var(--fonte-corpo);
+    font-weight: var(--peso-semi);
+}
+
+.gestao-taxonomias__descricao {
+    color: var(--cor-texto-suave);
+    font-size: var(--fonte-pequena);
+    white-space: pre-line;
+}
+
+.gestao-taxonomias__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2);
+}
+
+.gestao-taxonomias__acoes > .btn {
+    flex: 1 1 0;
+    min-height: var(--alvo-acao);
+}
+
+.gestao-taxonomias__acoes .gestao-taxonomias__excluir {
+    color: var(--cor-erro);
+}
+
+.gestao-taxonomias__vazio {
+    padding: var(--espaco-5);
+    border: 1px dashed var(--cor-borda-controle);
+    border-radius: var(--raio-pequeno);
+    color: var(--cor-texto-suave);
+    text-align: center;
+}
+
+@media (min-width: 600px) {
+    .gestao-taxonomias__item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--espaco-4);
+    }
+
+    .gestao-taxonomias__acoes > .btn {
+        flex: 0 0 auto;
+    }
+}
+
 .liceu-config__divisor {
     margin-block: var(--espaco-5);
     border: none;

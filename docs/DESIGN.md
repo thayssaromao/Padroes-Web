@@ -49,6 +49,36 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
 - Alterações desta rodada são exclusivamente visuais. Não remover rótulos,
   pausa de carrossel, atalho ao conteúdo, foco, guardas ou recuperação de rede.
 
+### Gestão de categorias e técnicas
+
+- O resumo de configurações usa `.taxonomias-resumo` e um `.taxonomia-grupo`
+  por lista: título e contagem, explicação, chips e ações contextuais.
+  Os grupos têm intervalo de 24 px e divisória; textos e chips têm respiro de 16 px.
+- Os diálogos usam `.gestao-taxonomias`: busca rotulada, atalho para adicionar,
+  contagem de resultados e itens com nome, descrição (nas técnicas) e ações.
+  A variante `.modal--gestao-taxonomias` mantém título, busca, contagem e conclusão
+  fora da rolagem. A lista fica dentro de `.gestao-taxonomias__painel`, um bloco
+  com fundo suave, borda, padding de 12 px e rolagem própria abaixo dos controles.
+  Esse bloco tem região rotulada e foco por teclado para permitir a rolagem sem mouse;
+  sua altura se adapta ao espaço disponível, limitada a 46% da altura da tela.
+  A busca e o botão Adicionar compartilham altura mínima de 44 px e borda inferior
+  alinhada; o rótulo da busca fica acima dessa linha de controles.
+  Editar e excluir ficam alinhados à direita em telas a partir de 600 px;
+  em telas menores, as ações ocupam uma linha abaixo do conteúdo.
+- Linhas usam bordas, raios, superfícies e espaçamentos existentes, sem nova paleta.
+  Exclusão usa `--cor-erro` com rótulo explícito; alvos têm ao menos 44 px.
+  Nomes e descrições longos quebram linha, e a busca tem estado vazio.
+- Ícones das ações reutilizam `plus`, `list`, `pencil` e `trash-2` de Lucide.
+
+### Voltar entre diálogos
+
+Diálogos abertos a partir de outro diálogo têm uma ação `.modal__voltar` acima do
+título, com seta `lucide:arrow-left` e rótulo “Voltar”. O alvo tem pelo menos 44 px.
+Voltar, Cancelar e Escape retomam o diálogo anterior com busca, rolagem e foco
+preservados. O estado fica em memória durante a navegação; senhas não são copiadas
+para armazenamento. Uma confirmação bem-sucedida atualiza os dados antes do retorno.
+A exclusão concluída encerra o fluxo do cadastro removido.
+
 ## 1. Regras da disciplina (não negociáveis)
 
 | Regra | Como cumprimos |
