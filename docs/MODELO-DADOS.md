@@ -9,7 +9,7 @@ Este documento descreve as estruturas de dados do Portal do Artesão e a API do 
 - O banco de dados é um conjunto de arquivos `.json`, um por coleção, lido e gravado pelo servidor Node (`server/`).
 - `data/` guarda os **dados iniciais** (semente), versionados no git. `db/` é o **banco em uso**: o servidor cria essa pasta copiando `data/` na primeira execução, e é nela que todas as alterações são gravadas. `db/` fica fora do git.
 - Para voltar ao estado inicial, rode `npm run resetar` (apaga as alterações e copia `data/` de novo para `db/`). Faça isso também depois de mudar algo em `data/`.
-- O navegador nunca lê os arquivos direto: usa as funções de `js/dados.js`, que fazem requisições para a API em `/api`.
+- O cliente da API usa as funções de `js/dados-api.js`, que fazem requisições para a API em `/api`.
 - Só existem **dois perfis de conta**: `admin` (equipe do Liceu) e `artesao`. Visitantes não têm conta.
 
 | Arquivo (semente)       | Coleção      | Conteúdo                                   |
@@ -103,7 +103,7 @@ Um artesão recém-cadastrado (issue #24) tem os campos de perfil vazios (`null`
 
 ## Status das publicações
 
-O produto guarda **apenas o estado atual** (sem histórico). Os valores e rótulos estão em `STATUS` e `ROTULOS_STATUS`, exportados por `js/dados.js`.
+O produto guarda **apenas o estado atual** (sem histórico). Os valores e rótulos estão em `STATUS` e `ROTULOS_STATUS`, exportados por `js/dados-api.js`.
 
 | Valor        | Rótulo                | Aparece na área pública? |
 | ------------ | --------------------- | ------------------------ |
@@ -203,7 +203,7 @@ As rotas de coleção seguem as permissões de [Sessão e permissões](#sessão-
 - O `id` da URL sempre prevalece sobre um `id` enviado no corpo.
 - Gravações na mesma coleção são feitas uma de cada vez, então requisições simultâneas não se sobrescrevem.
 
-## API de `js/dados.js`
+## API de `js/dados-api.js`
 
 Todas as funções que acessam o servidor retornam `Promise` (use `await`). Quando a API responde com erro, elas lançam `ErroApi`, que tem `status` (código HTTP) e `message`.
 
@@ -228,7 +228,7 @@ Todas as funções que acessam o servidor retornam `Promise` (use `await`). Quan
 Exemplo de uso em um módulo dentro de `js/`:
 
 ```js
-import { listar, listarArtesaos, atualizar, STATUS } from './dados.js';
+import { listar, listarArtesaos, atualizar, STATUS } from './dados-api.js';
 
 const nichos = await listar('nichos');
 const artesaos = await listarArtesaos();

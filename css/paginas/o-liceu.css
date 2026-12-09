@@ -1,0 +1,116 @@
+/* =========================================================
+   paginas/o-liceu.css — estilos exclusivos da página
+   Guia: docs/DESIGN.md (use só tokens e componentes do guia)
+   ========================================================= */
+
+.o-liceu-hero__grade {
+    display: grid;
+    gap: var(--espaco-6);
+    align-items: center;
+}
+
+.o-liceu-hero__texto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-3);
+}
+
+/* Linha do tempo */
+.o-liceu-linha-tempo li {
+    margin-bottom: var(--espaco-5);
+    break-inside: avoid;
+}
+
+.o-liceu-ano {
+    color: var(--cor-favorito);
+    display: block;
+    font-size: var(--fonte-grande);
+    font-weight: var(--peso-extra);
+}
+
+/* Objetivos */
+.o-liceu-objetivos {
+    display: grid;
+    gap: var(--espaco-6);
+    align-items: center;
+}
+
+.o-liceu-objetivos__texto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-3);
+}
+
+.o-liceu-objetivos__cards {
+    display: grid;
+    gap: var(--espaco-4);
+}
+
+.o-liceu-objetivo {
+    --card-superficie: var(--cor-superficie-forte);
+    --objetivo-acento: var(--cor-primaria);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espaco-3);
+    height: 100%;
+    padding: var(--espaco-5);
+    text-align: left;
+}
+
+.o-liceu-objetivo:has(> iconify-icon[icon="lucide:users"]) {
+    --card-superficie: var(--cor-editorial-alternada);
+    --objetivo-acento: var(--cor-chip-rosa);
+}
+
+.o-liceu-objetivo:has(> iconify-icon[icon="lucide:sprout"]) {
+    --card-superficie: var(--cor-editorial);
+    --objetivo-acento: var(--cor-chip-amarelo);
+}
+
+.o-liceu-objetivo > iconify-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--espaco-6);
+    height: var(--espaco-6);
+    color: var(--objetivo-acento);
+    font-size: calc(var(--espaco-5) + var(--espaco-1));
+}
+
+.o-liceu-objetivo h3 {
+    overflow-wrap: anywhere;
+}
+
+.o-liceu-objetivo .texto-pequeno {
+    line-height: var(--altura-linha);
+}
+
+@media (min-width: 600px) {
+    .o-liceu-objetivos__cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    /* Só texto no topo: uma coluna larga, limitada para manter a leitura. */
+    .o-liceu-hero__grade {
+        grid-template-columns: minmax(0, 48rem);
+    }
+
+    .o-liceu-linha-tempo {
+        column-count: 2;
+        column-gap: var(--espaco-8);
+    }
+
+    .o-liceu-objetivos {
+        grid-template-columns: 1fr 2fr;
+        gap: var(--espaco-7);
+    }
+
+    .o-liceu-objetivos__texto {
+        padding-right: var(--espaco-6);
+        border-right: 1px solid var(--cor-borda-forte);
+    }
+}

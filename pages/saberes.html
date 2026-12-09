@@ -1,1 +1,58 @@
-<h1>Saberes</h1>
+<section class="secao artesaos-hero" aria-labelledby="saberes-titulo">
+    <div class="container artesaos-hero__grade">
+        <header class="artesaos-hero__texto">
+            <span class="sobretitulo">Nossos saberes</span>
+            <h1 class="titulo-display" id="saberes-titulo">Saberes e Técnicas</h1>
+            <p class="artesaos-hero__descricao">Conheça técnicas, materiais e ofícios presentes nos trabalhos de nossos artesãos. Explore os saberes que mantêm viva a cultura local.</p>
+        </header>
+    </div>
+</section>
+
+<section class="secao artesaos-lista" aria-labelledby="saberes-lista-titulo">
+    <div class="container pilha">
+        <h2 class="visualmente-oculto" id="saberes-lista-titulo">Técnicas e ofícios</h2>
+        <form class="artesaos-busca" id="saberes-form" role="search">
+            <div class="busca">
+                <label for="saberes-busca" class="visualmente-oculto">Buscar técnicas, materiais ou palavras-chave</label>
+                <iconify-icon icon="lucide:search" aria-hidden="true"></iconify-icon>
+                <input type="search" id="saberes-busca" class="busca__entrada" placeholder="Buscar técnicas, materiais ou palavras-chave...">
+            </div>
+            <button type="button" class="btn btn--suave" id="saberes-filtrar" aria-haspopup="dialog" aria-controls="saberes-filtros"><iconify-icon icon="lucide:sliders-horizontal" aria-hidden="true"></iconify-icon>Filtrar</button>
+        </form>
+        <div class="filtros-chips" id="saberes-chips" role="group" aria-label="Filtrar por técnica"></div>
+        <div class="barra-ferramentas">
+            <p class="resultado-contagem" id="saberes-contagem" aria-live="polite"></p>
+            <div class="linha">
+                <label for="saberes-ordem">Ordenar:</label>
+                <select id="saberes-ordem" class="campo__entrada artesaos-ordem">
+                    <option value="recentes">Mais recentes</option>
+                    <option value="nome">Nome A–Z</option>
+                </select>
+                <div class="alternar-visualizacao" role="group" aria-label="Modo de visualização">
+                    <button type="button" class="btn btn--icone" data-modo="grade" aria-pressed="true" aria-label="Ver em grade"><iconify-icon icon="lucide:layout-grid" aria-hidden="true"></iconify-icon></button>
+                    <button type="button" class="btn btn--icone" data-modo="lista" aria-pressed="false" aria-label="Ver em lista"><iconify-icon icon="lucide:list" aria-hidden="true"></iconify-icon></button>
+                </div>
+            </div>
+        </div>
+        <ul class="grade-cards artesaos-grade" id="saberes-grade"></ul>
+        <p class="artesaos-vazio" id="saberes-vazio" role="status" hidden>Nenhuma técnica encontrada. Ajuste a busca ou os filtros.</p>
+        <nav class="paginacao paginacao--centro" id="saberes-paginacao" aria-label="Paginação de técnicas"></nav>
+    </div>
+</section>
+<dialog class="modal modal--medio" id="saberes-filtros" aria-labelledby="saberes-filtros-titulo">
+    <button type="button" class="modal__fechar" aria-label="Fechar filtros"><iconify-icon icon="lucide:circle-x" aria-hidden="true"></iconify-icon></button>
+    <h2 class="modal__titulo" id="saberes-filtros-titulo">Filtrar técnicas</h2>
+    <form class="pilha" id="saberes-filtros-form">
+        <div class="campo"><label for="saberes-categoria" class="campo__rotulo">Categoria dos trabalhos</label><select class="campo__entrada" id="saberes-categoria"><option value="">Todas as categorias</option></select></div>
+        <div class="modal__acoes"><button type="button" class="btn btn--secundario" id="saberes-limpar">Limpar filtros</button><button type="submit" class="btn btn--primario">Aplicar filtros</button></div>
+    </form>
+</dialog>
+<dialog class="modal modal--medio modal--editorial" id="saber-detalhe" aria-labelledby="saber-detalhe-titulo">
+    <button type="button" class="modal__fechar" aria-label="Fechar"><iconify-icon icon="lucide:circle-x" aria-hidden="true"></iconify-icon></button>
+    <h2 class="modal__titulo" id="saber-detalhe-titulo"></h2>
+    <div class="modal__corpo">
+        <p id="saber-detalhe-texto"></p>
+        <p id="saber-detalhe-contagem"></p>
+        <div class="modal__acoes"><a class="btn btn--primario" id="saber-detalhe-produtos" href="#/produtos">Explorar produtos desta técnica</a></div>
+    </div>
+</dialog>

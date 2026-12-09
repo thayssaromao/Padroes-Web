@@ -1,0 +1,62 @@
+/* =========================================================
+   paginas/inicio.css — estilos exclusivos da página
+   Guia: docs/DESIGN.md (use só tokens e componentes do guia)
+   ========================================================= */
+
+.inicio-hero__grade {
+    display: grid;
+    gap: var(--espaco-6);
+    align-items: center;
+}
+
+.inicio-hero__texto {
+    gap: var(--espaco-5);
+}
+
+.inicio-titulo-secao {
+    margin-bottom: var(--espaco-5);
+}
+
+.inicio-video {
+    max-width: 880px;
+}
+
+.inicio-video .video {
+    margin-top: var(--espaco-2);
+}
+
+.inicio-vazio {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+    .inicio-hero__grade {
+        grid-template-columns: 1fr 1.25fr;
+        gap: var(--espaco-7);
+    }
+
+    .inicio-atalhos .card-atalho {
+        gap: var(--espaco-3);
+        padding-inline: var(--espaco-4);
+    }
+
+    .inicio-atalhos .card-atalho__titulo {
+        white-space: nowrap;
+    }
+}
+
+/* Fotos do carrossel da Home são recortadas em 4:3 no painel do Liceu;
+   mantém a proporção em todas as telas (sobrepõe o 16:7 do componente). */
+.inicio-hero .carrossel__slide img,
+.previa-inicio .carrossel__slide img {
+    aspect-ratio: 4 / 3;
+}
+
+/* Superfícies editoriais aprovadas; a marca tricolor permanece na casca. */
+.inicio-hero {
+    background-color: var(--cor-editorial);
+}
+
+.secao[aria-labelledby="inicio-artesaos"] {
+    background-color: var(--cor-superficie-forte);
+}
