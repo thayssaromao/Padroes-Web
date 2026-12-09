@@ -70,6 +70,15 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
   Nomes e descrições longos quebram linha, e a busca tem estado vazio.
 - Ícones das ações reutilizam `plus`, `list`, `pencil` e `trash-2` de Lucide.
 
+### Voltar entre diálogos
+
+Diálogos abertos a partir de outro diálogo têm uma ação `.modal__voltar` acima do
+título, com seta `lucide:arrow-left` e rótulo “Voltar”. O alvo tem pelo menos 44 px.
+Voltar, Cancelar e Escape retomam o diálogo anterior com busca, rolagem e foco
+preservados. O estado fica em memória durante a navegação; senhas não são copiadas
+para armazenamento. Uma confirmação bem-sucedida atualiza os dados antes do retorno.
+A exclusão concluída encerra o fluxo do cadastro removido.
+
 ## 1. Regras da disciplina (não negociáveis)
 
 | Regra | Como cumprimos |
