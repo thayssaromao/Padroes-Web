@@ -56,8 +56,11 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
   Os grupos têm intervalo de 24 px e divisória; textos e chips têm respiro de 16 px.
 - Os diálogos usam `.gestao-taxonomias`: busca rotulada, atalho para adicionar,
   contagem de resultados e itens com nome, descrição (nas técnicas) e ações.
-  A variante `.modal--gestao-taxonomias` mantém título e conclusão visíveis
-  enquanto o corpo pode rolar, respeitando a altura disponível.
+  A variante `.modal--gestao-taxonomias` mantém título, busca, contagem e conclusão
+  fora da rolagem. A lista fica dentro de `.gestao-taxonomias__painel`, um bloco
+  com fundo suave, borda, padding de 12 px e rolagem própria abaixo dos controles.
+  Esse bloco tem região rotulada e foco por teclado para permitir a rolagem sem mouse;
+  sua altura se adapta ao espaço disponível, limitada a 46% da altura da tela.
   A busca e o botão Adicionar compartilham altura mínima de 44 px e borda inferior
   alinhada; o rótulo da busca fica acima dessa linha de controles.
   Editar e excluir ficam alinhados à direita em telas a partir de 600 px;

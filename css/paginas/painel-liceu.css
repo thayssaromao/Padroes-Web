@@ -447,10 +447,10 @@
 }
 
 .modal--gestao-taxonomias .modal__corpo {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
-    overflow-y: auto;
-    padding-inline: var(--espaco-1);
-    scrollbar-gutter: stable;
+    overflow: hidden;
 }
 
 .modal--gestao-taxonomias .modal__acoes {
@@ -459,8 +459,35 @@
 }
 
 .gestao-taxonomias {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     gap: var(--espaco-4);
+}
+
+.gestao-taxonomias > :not(.gestao-taxonomias__painel) {
+    flex-shrink: 0;
+}
+
+.gestao-taxonomias > [data-erro]:empty {
+    display: none;
+}
+
+.gestao-taxonomias__painel {
+    flex: 1 1 auto;
+    min-height: var(--alvo-acao);
+    max-height: 46vh;
+    padding: var(--espaco-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-medio);
+    background-color: var(--cor-superficie-forte);
+}
+
+.gestao-taxonomias__painel > .texto-suave {
+    margin-top: var(--espaco-4);
 }
 
 .gestao-taxonomias__barra {
