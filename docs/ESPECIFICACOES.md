@@ -85,6 +85,8 @@ O contato preserva a integração Web3Forms existente. O envio real depende dess
 
 Configurações institucionais, preferências, gestão de categorias/técnicas, troca de senha e permissões estão funcionais na base local. Os dados institucionais alimentam os canais públicos de Contato; notificações respeitam a preferência, aprovações recebem destaque conforme configurado e a ordenação inicial do portal pode ser por recência ou nome. O Liceu controla por artesão as permissões de editar o próprio perfil e alterar trabalhos; isso não concede administração ou moderação. Ambos os papéis podem trocar a senha com validação da atual. Os dois e-mails administrativos de demonstração compartilham a senha alterada. As configurações não criam um backend nem sincronização remota.
 
+O servidor Node.js em `server/` oferece uma API REST em `/api` e usa arquivos JSON próprios para persistência. O cliente dessa API está em `js/dados-api.js`. Consulte [MODELO-DADOS.md](MODELO-DADOS.md) para o contrato da API.
+
 # Hospedagem
 
 Necessário definir com o Liceu.

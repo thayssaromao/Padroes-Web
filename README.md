@@ -48,7 +48,6 @@ Se você estiver utilizando o Visual Studio Code:
 3. Clique com o botão direito no arquivo index.html e selecione "Open with Live Server".
 
 4. O navegador abrirá automaticamente no endereço local sincronizado.
-5. 
 ### Opção 3: Usando Python
 Caso você tenha o Python instalado no seu computador:
 
@@ -56,6 +55,7 @@ Caso você tenha o Python instalado no seu computador:
 2. Execute o comando abaixo:
    ```bash
    python3 -m http.server 8000
+   ```
 
 ## Funcionalidades e persistência
 
@@ -98,3 +98,7 @@ enquanto o destinatário do formulário depende da configuração da conta Web3F
 “Esqueci minha senha” encaminha ao contato com o Liceu para redefinição administrativa.
 
 Validação: veja [tests/README.md](tests/README.md), incluindo a suíte `configuracoes.cjs`.
+
+## API do backend
+
+Com Node.js 20.11 ou superior, rode `npm start` na raiz para iniciar a API em `http://localhost:3000/api`. Rode `npm test` para testar o servidor. A interface atual usa o servidor estático descrito acima. Consulte os comandos de desenvolvimento e o contrato da API em [docs/MODELO-DADOS.md](docs/MODELO-DADOS.md).
