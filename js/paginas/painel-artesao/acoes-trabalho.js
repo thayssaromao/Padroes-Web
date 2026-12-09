@@ -86,12 +86,10 @@ function abrirMenuTrabalho(trabalho, aoMudar) {
                 mostrarAviso("Trabalho duplicado como rascunho.");
                 await aoMudar();
             } else if (botao.hasAttribute("data-enviar")) {
-                modal.close();
-                await enviarParaAnalise(trabalho, aoMudar);
+                await enviarParaAnalise(trabalho, aoMudar, modal);
             } else if (botao.hasAttribute("data-excluir")) {
-                modal.close();
                 if (await confirmar("Excluir trabalho?", trabalho.titulo
-                        + " será excluído deste navegador.", "Excluir")) {
+                        + " será excluído deste navegador.", "Excluir", modal)) {
                     await excluirTrabalho(trabalho.id);
                     mostrarAviso("Trabalho excluído.");
                     await aoMudar();
@@ -122,14 +120,15 @@ function verMotivo(trabalho) {
     });
 }
 
-async function enviarParaAnalise(trabalho, aoMudar) {
+async function enviarParaAnalise(trabalho, aoMudar, anterior) {
     if (!trabalho.titulo.trim() || !trabalho.categorias.length || !trabalho.tecnicas.length) {
         mostrarAviso("Complete nome, categoria e técnica antes de enviar.");
+        if (anterior) { anterior.close(); }
         editarTrabalho(trabalho);
         return;
     }
     if (!await confirmar("Enviar para análise?", trabalho.titulo
-            + " será analisado pelo Liceu antes da publicação.", "Enviar")) {
+            + " será analisado pelo Liceu antes da publicação.", "Enviar", anterior)) {
         return;
     }
     try {

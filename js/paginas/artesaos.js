@@ -5,7 +5,7 @@
  */
 
 import {
-    buscarArtesao, carregarArtesaos, carregarCategorias
+    buscarArtesao, carregarArtesaos, carregarCategorias, carregarConfiguracoes
 } from "../dados.js";
 import {parametrosPublicos} from "./publico.js";
 import {
@@ -424,7 +424,8 @@ async function iniciarArtesaos(raiz) {
     estado.busca = "";
     estado.categoria = "";
     estado.filtro = "Todos";
-    estado.ordem = "recentes";
+    estado.ordem = carregarConfiguracoes().recentes ? "recentes" : "nome-az";
+    raiz.querySelector("#artesaos-ordem").value = estado.ordem;
     estado.visualizacao = "grade";
     estado.tecnica = "";
 

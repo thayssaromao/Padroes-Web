@@ -56,3 +56,45 @@ Caso você tenha o Python instalado no seu computador:
 2. Execute o comando abaixo:
    ```bash
    python3 -m http.server 8000
+
+## Funcionalidades e persistência
+
+O Liceu pode cadastrar, renomear e excluir categorias e técnicas em **Configurações**.
+Renomear atualiza os perfis e trabalhos vinculados; a exclusão de itens em uso é
+impedida para preservar esses vínculos. As listas são compartilhadas por filtros,
+Saberes, cadastro de artesãos, perfil e trabalhos. Técnicas exigem uma descrição no
+cadastro e na edição; esse conteúdo aparece nos cards e detalhes de Saberes e pode
+ser encontrado pela busca pública. Renomear preserva a descrição e os vínculos.
+O status Ativo/Inativo pertence às contas dos artesãos. O admin pode alterá-lo em
+**Artesãos → Editar → Status da conta** ou em **Mais ações**. Desativar impede login
+e retira o perfil e seus trabalhos do portal; reativar devolve o acesso e a
+visibilidade dos trabalhos publicados, preservando os dados.
+Em **Mais ações**, “Revogar acesso” equivale a tornar a conta inativa, e
+“Restaurar acesso” equivale a reativá-la. “Excluir cadastro” é um fluxo separado:
+exige a senha atual do administrador, encerra o login e retira perfil e todos os
+trabalhos do portal e dos painéis. A exclusão não tem restauração na interface.
+Os registros iniciais do JSON não são reescritos: a remoção usa marcação local,
+com retirada das credenciais e permissões salvas.
+
+Diálogos abertos a partir de outro diálogo têm uma seta **Voltar**. Voltar, Cancelar
+e Escape retomam o diálogo anterior com a busca e a posição da lista preservadas.
+Após salvar, os dados são atualizados; filtros, ordenação e página da tabela são
+mantidos. O menu do cadastro é encerrado quando sua exclusão é concluída.
+
+As configurações institucionais atualizam os canais da página Contato. As preferências
+controlam notificações do painel, destaque de novas aprovações e ordenação inicial
+do portal. É possível salvar ou descartar alterações. Listas, permissões e senhas
+são salvas separadamente nos respectivos diálogos.
+
+O administrador gerencia as permissões de edição de perfil e de trabalhos por artesão;
+a moderação continua exclusiva do Liceu. Ambos os papéis podem trocar a própria senha
+no menu da conta, informando a senha atual. O administrador também tem esse atalho em
+Configurações. A prévia do perfil permite abrir os detalhes antes de salvar.
+
+Os dados continuam armazenados **neste navegador e nesta origem**, em `localStorage`:
+não há sincronização entre dispositivos nem autenticação de servidor. O formulário de
+contato mantém o Web3Forms; o e-mail configurado altera o canal público de contato,
+enquanto o destinatário do formulário depende da configuração da conta Web3Forms.
+“Esqueci minha senha” encaminha ao contato com o Liceu para redefinição administrativa.
+
+Validação: veja [tests/README.md](tests/README.md), incluindo a suíte `configuracoes.cjs`.

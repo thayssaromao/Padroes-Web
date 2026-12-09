@@ -132,6 +132,7 @@ function lerBase() {
         base[nome] = Array.from(mapa.values());
     });
     usuarios.forEach(function (usuario) {
+        if (base.artesaos.some(function (item) { return item.id === usuario.artesaoId && item.excluido; })) { return; }
         if (usuario.artesaoId && typeof usuario.senha === "string"
                 && !Object.hasOwn(base.credenciais, usuario.artesaoId)) {
             base.credenciais[usuario.artesaoId] = usuario.senha;
@@ -239,13 +240,23 @@ function carregarTrabalhos() {
 }
 
 /** @returns {Promise<{categorias: string[], tecnicas: string[]}>} */
-function carregarCategorias() {
-    return lerColecaoInicial("categorias");
+async function carregarCategorias() {
+    const iniciais = await lerColecaoInicial("categorias");
+    return structuredClone(lerBase().taxonomias || iniciais);
 }
 
-/** Catálogo institucional de técnicas já publicado na main. */
-function carregarTecnicas() {
-    return lerColecaoInicial("tecnicas");
+/** Descrições institucionais compartilhadas por gestão e descoberta pública. */
+async function carregarTecnicas() {
+    const iniciais = await lerColecaoInicial("tecnicas");
+    const listas = await carregarCategorias();
+    const salvas = lerBase().detalhesTecnicas || [];
+    return listas.tecnicas.map(function (nome) {
+        const id = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().replace(/\s+/g, "-");
+        const registro = salvas.find(function (item) { return item.nome === nome; })
+            || iniciais.find(function (item) { return item.nome === nome || item.id === id; });
+        return Object.assign({id, descricao: ""}, registro, {nome});
+    });
 }
 
 function emailValido(email) {
@@ -398,6 +409,10 @@ function obterSessao() {
                 });
             }
         }
+        if (sessao.perfil === "painel-liceu" && lerBase().versaoAdmin
+                && sessao.versaoAdmin !== lerBase().versaoAdmin) {
+            return null;
+        }
         return sessao;
     } catch (ignore) {
         return null;
@@ -412,7 +427,8 @@ function salvarSessao(sessao, lembrar = true) {
         artesaoId: sessao.artesaoId,
         foto: sessao.foto,
         nome: sessao.nome,
-        perfil: sessao.perfil
+        perfil: sessao.perfil,
+        versaoAdmin: sessao.perfil === "painel-liceu" ? lerBase().versaoAdmin : undefined
     };
     armazenamento.setItem(CHAVE_SESSAO, JSON.stringify(identidade));
 }
@@ -427,7 +443,7 @@ async function autenticar(email, senha, lembrar = true) {
     let endereco = email.trim().toLowerCase();
     const usuarios = await lerColecaoInicial("usuarios");
     const contaPadrao = usuarios.find(function (item) {
-        return item.email === endereco && item.senha === senha;
+        return item.email === endereco && (item.perfil === "painel-liceu" || item.senha === senha);
     });
     if (contaPadrao?.perfil === "painel-artesao"
             && !lerBase().credenciais[contaPadrao.artesaoId]) {
@@ -436,6 +452,12 @@ async function autenticar(email, senha, lembrar = true) {
     }
     let sessao;
     if (contaPadrao?.perfil === "painel-liceu") {
+        const credencial = lerBase().credencialAdmin;
+        const valida = credencial ? await conferirCredencial(senha, credencial)
+            : contaPadrao.senha === senha;
+        if (!valida) {
+            throw new Error("E-mail ou senha inválidos.");
+        }
         sessao = await sessaoDemonstracao("painel-liceu");
     } else {
         const artesaos = await carregarArtesaos();
@@ -476,6 +498,7 @@ async function sessaoDemonstracao(layout) {
 /** Cria ou atualiza um trabalho; alterações publicadas voltam à análise. */
 async function salvarTrabalho(trabalho) {
     const sessao = exigirSessao();
+    exigirPermissao("trabalhos");
     const trabalhos = await carregarTrabalhos();
     const anterior = trabalhos.find(function (item) {
         return item.id === trabalho.id;
@@ -512,6 +535,9 @@ async function salvarTrabalho(trabalho) {
     }
     if (!registro.titulo || !registro.titulo.trim() || !registro.artesaoId) {
         throw new Error("Informe título e artesão do trabalho.");
+    }
+    if (!await buscarArtesao(registro.artesaoId)) {
+        throw new Error("Artesão não encontrado ou cadastro excluído.");
     }
     const opcoes = await carregarCategorias();
     if (registro.status !== "rascunho" && (
@@ -554,6 +580,7 @@ async function atualizarStatusTrabalho(id, status, motivo = "") {
         analisadoEm: new Date().toISOString(),
         motivoRejeicao: status === "rejeitado" ? motivo.trim() : null,
         publicadoEm: status === "publicado" ? new Date().toISOString() : null,
+        destaque: status === "publicado" && carregarConfiguracoes().destaque,
         status
     }));
 }
@@ -561,10 +588,14 @@ async function atualizarStatusTrabalho(id, status, motivo = "") {
 /** Salva perfil e credenciais locais em uma única escrita. */
 async function salvarArtesao(artesao) {
     const sessao = exigirSessao();
+    exigirPermissao("perfil");
     const artesaos = await carregarArtesaos();
     const anterior = artesaos.find(function (item) {
         return item.id === artesao.id;
     });
+    if (lerBase().artesaos.some(function (item) { return item.id === artesao.id && item.excluido; })) {
+        throw new Error("Este cadastro foi excluído. Crie um novo cadastro para conceder acesso novamente.");
+    }
     const registro = Object.assign({
         bio: "",
         cadastradoEm: new Date().toISOString(),
@@ -592,6 +623,9 @@ async function salvarArtesao(artesao) {
     } else if (artesao.status === "inativo") {
         registro.cadastroPendente = false;
     }
+    if (!["ativo", "inativo"].includes(registro.status)) {
+        throw new Error("Selecione um status de conta válido: ativo ou inativo.");
+    }
     registro.email = (registro.email || "").trim().toLowerCase();
     registro.nome = (registro.nome || "").trim();
     if (!registro.nome || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registro.email)
@@ -599,6 +633,14 @@ async function salvarArtesao(artesao) {
         return item.id !== registro.id && item.email === registro.email;
     })) {
         throw new Error("Informe nome e um e-mail válido ainda não cadastrado.");
+    }
+    const opcoes = await carregarCategorias();
+    if (!["categorias", "tecnicas"].every(function (tipo) {
+        return Array.isArray(registro[tipo]) && registro[tipo].every(function (nome) {
+            return opcoes[tipo].includes(nome);
+        });
+    })) {
+        throw new Error("Selecione categorias e técnicas disponíveis. Reabra o formulário se a lista foi atualizada.");
     }
     const usuariosPadrao = await lerColecaoInicial("usuarios");
     if (usuariosPadrao.some(function (usuario) {
@@ -623,9 +665,50 @@ async function salvarArtesao(artesao) {
     return structuredClone(registro);
 }
 
+/** Reautentica a ação sensível sem trocar a identidade nem recriar a sessão. */
+async function confirmarSenhaAdministrador(senha) {
+    exigirSessao("painel-liceu");
+    const credencial = lerBase().credencialAdmin;
+    let valida = false;
+    if (typeof senha === "string" && senha) {
+        if (credencial) { valida = await conferirCredencial(senha, credencial); }
+        else {
+            const usuarios = await lerColecaoInicial("usuarios");
+            valida = usuarios.some(function (item) { return item.perfil === "painel-liceu" && item.senha === senha; });
+        }
+    }
+    if (!valida) { throw new Error("Senha do administrador incorreta."); }
+    // A sessão pode ter sido revogada enquanto a credencial era conferida.
+    exigirSessao("painel-liceu");
+}
+
+/** Exclusão administrativa: encerra conta e retira perfil e trabalhos da aplicação. */
+async function excluirCadastroArtesao(id, senhaAdministrador) {
+    exigirSessao("painel-liceu");
+    const artesao = await buscarArtesao(id);
+    if (!artesao) { throw new Error("Cadastro não encontrado."); }
+    await confirmarSenhaAdministrador(senhaAdministrador);
+    const trabalhos = await trabalhosDoArtesao(id);
+    const agora = new Date().toISOString();
+    const base = lerBase();
+    base.artesaos = substituir(base.artesaos, Object.assign({}, artesao, {
+        excluido: true, excluidoEm: agora, status: "inativo", cadastroPendente: false
+    }));
+    trabalhos.forEach(function (trabalho) {
+        const excluido = Object.assign({}, trabalho, {excluido: true, excluidoEm: agora});
+        delete excluido.categoria;
+        delete excluido.tecnica;
+        base.trabalhos = substituir(base.trabalhos, excluido);
+    });
+    delete base.credenciais[id];
+    if (base.permissoes) { delete base.permissoes[id]; }
+    gravarBase(base);
+}
+
 /** Remove da base visível sem modificar os JSON iniciais. */
 async function excluirTrabalho(id) {
     const sessao = exigirSessao();
+    exigirPermissao("trabalhos");
     const trabalhos = await carregarTrabalhos();
     const trabalho = trabalhos.find(function (item) {
         return item.id === id;
@@ -701,7 +784,178 @@ async function salvarCarrossel(fotos) {
     return structuredClone(registro);
 }
 
+/** Configuração compartilhada; valores iniciais correspondem aos canais públicos. */
+function carregarConfiguracoes() {
+    return Object.assign({
+        nome: "Liceu de Ofícios Criativos", email: "liceucriativo@curitiba.pr.gov.br",
+        telefone: "", whatsapp: "https://chat.whatsapp.com/I6yRJDD3BMAKhxMyINDmZZ",
+        instagram: "https://www.instagram.com/liceudeoficioscriativos/",
+        notificacoes: true, destaque: true, recentes: true
+    }, lerBase().configuracoes);
+}
+
+function salvarConfiguracoes(dados) {
+    exigirSessao("painel-liceu");
+    const registro = {};
+    ["nome", "email", "telefone", "whatsapp", "instagram"].forEach(function (campo) {
+        registro[campo] = String(dados[campo] || "").trim();
+    });
+    if (!registro.nome || !emailValido(registro.email)) {
+        throw new Error("Informe o nome da instituição e um e-mail válido.");
+    }
+    if (registro.whatsapp && !/^https:\/\/(?:chat\.whatsapp\.com|wa\.me)\//.test(registro.whatsapp)
+            && !/^\+?[\d\s()\-]{10,20}$/.test(registro.whatsapp)) {
+        throw new Error("Informe um WhatsApp com DDD ou um link oficial do WhatsApp.");
+    }
+    if (registro.instagram && !/^@?[\w.]+$/.test(registro.instagram)
+            && !/^https:\/\/(?:www\.)?instagram\.com\/[\w.]+\/?$/.test(registro.instagram)) {
+        throw new Error("Informe um usuário ou link válido do Instagram.");
+    }
+    ["notificacoes", "destaque", "recentes"].forEach(function (campo) {
+        registro[campo] = dados[campo] === true;
+    });
+    const base = lerBase();
+    base.configuracoes = registro;
+    gravarBase(base);
+    return structuredClone(registro);
+}
+
+/** Renomeia referências numa única escrita; não remove classificações em uso. */
+async function alterarTaxonomia(tipo, anterior, novo, descricao) {
+    exigirSessao("painel-liceu");
+    if (!["categorias", "tecnicas"].includes(tipo)) {
+        throw new Error("Lista inválida.");
+    }
+    const listas = await carregarCategorias();
+    const nome = novo === null ? null : String(novo || "").trim();
+    if (nome !== null && (!nome || nome.length > 60)) {
+        throw new Error("Informe um nome com até 60 caracteres.");
+    }
+    if (anterior !== null && !listas[tipo].includes(anterior)) {
+        throw new Error("Item não encontrado. Reabra a lista.");
+    }
+    if (nome !== null && listas[tipo].some(function (item) {
+        return item !== anterior && item.localeCompare(nome, "pt-BR", {sensitivity: "base"}) === 0;
+    })) {
+        throw new Error("Já existe um item com esse nome.");
+    }
+    let detalhe;
+    if (tipo === "tecnicas" && nome !== null) {
+        const tecnicas = await carregarTecnicas();
+        const anteriorDetalhe = tecnicas.find(function (item) { return item.nome === anterior; });
+        const texto = String(descricao ?? anteriorDetalhe?.descricao ?? "").trim();
+        if (!texto || texto.length > 2000) {
+            throw new Error("Informe uma descrição da técnica com até 2000 caracteres.");
+        }
+        detalhe = Object.assign({}, anteriorDetalhe, {
+            id: anteriorDetalhe?.id || crypto.randomUUID(), nome, descricao: texto
+        });
+    }
+    const artesaos = await carregarArtesaos();
+    const trabalhos = await carregarTrabalhos();
+    const afetados = function (registro) { return registro[tipo]?.includes(anterior); };
+    if (nome === null && (artesaos.some(afetados) || trabalhos.some(afetados))) {
+        throw new Error("Este item está em uso por artesãos ou trabalhos. Renomeie-o ou retire as referências antes de excluir.");
+    }
+    if (anterior === null && nome === null) {
+        throw new Error("Informe o item.");
+    }
+    listas[tipo] = anterior === null ? listas[tipo].concat(nome)
+        : listas[tipo].flatMap(function (item) {
+            return item !== anterior ? [item] : nome === null ? [] : [nome];
+        });
+    const base = lerBase();
+    base.taxonomias = listas;
+    if (tipo === "tecnicas") {
+        base.detalhesTecnicas = (base.detalhesTecnicas || []).filter(function (item) {
+            return item.nome !== anterior;
+        });
+        if (detalhe) { base.detalhesTecnicas.push(detalhe); }
+    }
+    if (anterior !== null && nome !== null) {
+        [ ["artesaos", artesaos], ["trabalhos", trabalhos] ].forEach(function ([colecao, registros]) {
+            registros.filter(afetados).forEach(function (registro) {
+                const atualizado = Object.assign({}, registro, {
+                    [tipo]: registro[tipo].map(function (item) { return item === anterior ? nome : item; })
+                });
+                if (colecao === "trabalhos") {
+                    delete atualizado.categoria;
+                    delete atualizado.tecnica;
+                }
+                base[colecao] = substituir(base[colecao], atualizado);
+            });
+        });
+    }
+    gravarBase(base);
+    return structuredClone(listas);
+}
+
+function carregarPermissoes(id) {
+    return Object.assign({perfil: true, trabalhos: true}, lerBase().permissoes?.[id]);
+}
+
+function exigirPermissao(acao) {
+    const sessao = exigirSessao();
+    if (sessao.perfil === "painel-artesao" && !carregarPermissoes(sessao.artesaoId)[acao]) {
+        throw new Error("O Liceu suspendeu sua permissão para "
+            + (acao === "perfil" ? "editar o perfil." : "alterar trabalhos.")
+            + " Entre em contato com a administração.");
+    }
+}
+
+async function salvarPermissoes(id, permissoes) {
+    exigirSessao("painel-liceu");
+    if (!await buscarArtesao(id)) {
+        throw new Error("Artesão não encontrado.");
+    }
+    const base = lerBase();
+    base.permissoes = Object.assign({}, base.permissoes, {
+        [id]: {perfil: permissoes.perfil === true, trabalhos: permissoes.trabalhos === true}
+    });
+    gravarBase(base);
+}
+
+async function alterarSenha(atual, nova, confirmar) {
+    const sessao = exigirSessao();
+    if (!senhaValida(nova) || nova !== confirmar) {
+        throw new Error("Use de 8 a 12 caracteres, com número e símbolo, e confirme a mesma senha.");
+    }
+    const admin = sessao.perfil === "painel-liceu";
+    let credencial = admin ? lerBase().credencialAdmin : lerBase().credenciais[sessao.artesaoId];
+    let valida;
+    if (admin && !credencial) {
+        const usuarios = await lerColecaoInicial("usuarios");
+        valida = usuarios.some(function (item) { return item.perfil === "painel-liceu" && item.senha === atual; });
+    } else {
+        await migrarCredenciais();
+        credencial = admin ? lerBase().credencialAdmin : lerBase().credenciais[sessao.artesaoId];
+        valida = await conferirCredencial(atual, credencial);
+    }
+    if (!valida) {
+        throw new Error("Senha atual incorreta.");
+    }
+    const novaCredencial = await criarCredencial(nova);
+    const base = lerBase();
+    if (admin) {
+        base.credencialAdmin = novaCredencial;
+        base.versaoAdmin = crypto.randomUUID();
+    } else {
+        base.credenciais[sessao.artesaoId] = novaCredencial;
+    }
+    gravarBase(base);
+    if (admin) {
+        const armazenamento = sessionStorage.getItem(CHAVE_SESSAO) ? sessionStorage : localStorage;
+        armazenamento.setItem(CHAVE_SESSAO, JSON.stringify(Object.assign({}, sessao, {versaoAdmin: base.versaoAdmin})));
+    }
+}
+
 export {
+    alterarTaxonomia,
+    carregarConfiguracoes,
+    salvarConfiguracoes,
+    carregarPermissoes,
+    salvarPermissoes,
+    alterarSenha,
     MAXIMO_ALT_CARROSSEL,
     MAXIMO_FOTOS_CARROSSEL,
     atualizarStatusTrabalho,
@@ -721,6 +975,7 @@ export {
     contarPorStatus,
     encerrarSessao,
     excluirTrabalho,
+    excluirCadastroArtesao,
     formatarData,
     obterSessao,
     salvarArtesao,

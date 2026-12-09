@@ -6,6 +6,7 @@
  */
 
 import {
+    adicionarVoltarDialogo,
     conteudoAcao,
     criarDetalhesTrabalho,
     escaparHtml,
@@ -83,6 +84,11 @@ async function analisarTrabalho(id) {
     const motivo = formulario.elements.motivo;
     let ocupado = false;
     let etapa = "analisar";
+    adicionarVoltarDialogo(modal, function () {
+        if (ocupado) { return; }
+        if (etapa === "analisar") { modal.close("voltar"); }
+        else { mudarEtapa("analisar"); }
+    });
 
     async function decidir(status) {
         if (ocupado || !modal.isConnected || !marco.isConnected) {
@@ -147,7 +153,6 @@ async function analisarTrabalho(id) {
         }
         const anterior = etapa;
         mudarEtapa("analisar");
-        motivo.value = "";
         (anterior === "rejeitar" ? rejeitar : aprovar).focus();
     });
     rejeitar.addEventListener("click", function () {

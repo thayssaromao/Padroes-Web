@@ -5,8 +5,10 @@
  */
 
 import {ROTAS} from "./rotas.js";
-import {criarDialogo, escaparHtml, icone, mostrarAviso} from "./componentes.js";
-import {carregarTrabalhos, encerrarSessao, obterSessao} from "./dados.js";
+import {abrirSubdialogo, criarDialogo, criarStatus, escaparHtml, icone, mostrarAviso} from "./componentes.js";
+import {carregarConfiguracoes, carregarTrabalhos, encerrarSessao, obterSessao} from "./dados.js";
+
+import {abrirAlteracaoSenha} from "./senha.js";
 
 const ARQUIVO_PAINEL = "pages/layouts/painel.html";
 
@@ -162,6 +164,10 @@ function atualizarMenuPainel(caminho) {
 
 /** Mostra os estados atuais, sem simular notificações de um servidor. */
 async function abrirNotificacoes() {
+    if (!carregarConfiguracoes().notificacoes) {
+        mostrarAviso("As notificações foram desativadas nas Configurações do Liceu.");
+        return;
+    }
     const sessao = obterSessao();
     const painel = document.querySelector(".painel");
     try {
@@ -173,16 +179,19 @@ async function abrirNotificacoes() {
             return sessao.perfil === "painel-liceu"
                 ? ["em-analise", "reenviado"].includes(item.status)
                 : item.artesaoId === sessao.artesaoId
-                    && item.status === "rejeitado";
+                    && ["publicado", "rejeitado", "em-analise", "reenviado"].includes(item.status);
         });
         const destino = sessao.perfil === "painel-liceu"
             ? "#/painel-liceu/trabalhos-pendentes"
             : "#/painel-artesao/status-publicacoes";
         const texto = sessao.perfil === "painel-liceu"
             ? " trabalho(s) aguardando análise."
-            : " trabalho(s) com correções solicitadas pelo Liceu.";
+            : " trabalho(s) com atualizações de publicação ou análise.";
         const modal = criarDialogo("Notificações", "<p>"
-            + itens.length + texto + "</p>",
+            + itens.length + texto + "</p><ul class=\"pilha\">"
+            + itens.map(function (item) {
+                return "<li>" + escaparHtml(item.titulo) + " " + criarStatus(item.status) + "</li>";
+            }).join("") + "</ul>",
             '<a class="btn btn--primario" href="' + destino
             + '">Ver trabalhos</a>', {raiz: painel, tamanho: "pequeno"});
         modal.querySelector("a").addEventListener("click", function () {
@@ -204,22 +213,24 @@ function abrirMenuUsuario() {
         + escaparHtml(sessao.nome) + "</p>",
         '<a class="btn btn--secundario" href="' + destino + '">'
         + (sessao.perfil === "painel-artesao" ? "Meu perfil" : "Meu painel")
-        + '</a><a class="btn btn--secundario" href="#/inicio">'
+        + '</a><button class="btn btn--secundario" type="button" data-senha>Alterar senha</button><a class="btn btn--secundario" href="#/inicio">'
         + 'Voltar ao Portal</a><button class="btn btn--primario"'
         + ' type="button" data-sair>Sair</button>',
         {raiz: document.querySelector(".painel"), tamanho: "medio"});
     modal.querySelector(".modal__acoes").classList.add("modal__acoes--grade");
     modal.addEventListener("close", function () {
-        botao.setAttribute("aria-expanded", "false");
+        if (modal.returnValue !== "suspenso") { botao.setAttribute("aria-expanded", "false"); }
     });
     modal.querySelectorAll("a").forEach(function (link) {
         link.addEventListener("click", function () {
             modal.close();
         });
     });
+    modal.querySelector("[data-senha]").addEventListener("click", function () {
+        abrirSubdialogo(modal, abrirAlteracaoSenha);
+    });
     modal.querySelector("[data-sair]").addEventListener("click", function () {
-        modal.close();
-        sair();
+        abrirSubdialogo(modal, sair, {encerrarAoSalvar: true});
     });
 }
 
@@ -235,11 +246,12 @@ function sair() {
     modal.querySelector("[data-confirmar-sair]").addEventListener(
         "click", function () {
             encerrarSessao();
-            modal.close();
+            modal.close("salvo");
             mostrarAviso("Sessão encerrada.");
             window.location.hash = "#/inicio";
         }
     );
+    return modal;
 }
 
 /** Atualiza a identidade sem reconstruir a navegação compartilhada. */
