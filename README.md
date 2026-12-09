@@ -101,4 +101,4 @@ Validação: veja [tests/README.md](tests/README.md), incluindo a suíte `config
 
 ## API do backend
 
-Com Node.js 20.11 ou superior, rode `npm start` na raiz para iniciar a API em `http://localhost:3000/api`. Rode `npm test` para testar o servidor. A interface atual usa o servidor estático descrito acima. Consulte os comandos de desenvolvimento e o contrato da API em [docs/MODELO-DADOS.md](docs/MODELO-DADOS.md).
+Com Node.js 20.11 ou superior, rode `npm start` na raiz para iniciar a API em `http://localhost:3000/api`. Rode `npm test` para testar o servidor. Para apresentar o portal completo, use o servidor estático descrito acima, em `http://localhost:8080`: a interface atual ainda usa `data/banco.json` e `localStorage`, e sua integração com a API está pendente. O servidor da API bloqueia o acesso direto à pasta `data/`. Consulte os comandos de desenvolvimento e o contrato da API em [docs/MODELO-DADOS.md](docs/MODELO-DADOS.md).

@@ -200,3 +200,18 @@ test('respostas trazem CSP e outros cabeçalhos de proteção (#74)', async () =
     assert.match(resposta.headers.get('strict-transport-security'), /max-age=/);
   }
 });
+
+test('CSP do servidor permite os mesmos recursos do HTML do portal', async () => {
+  const resposta = await fetch(base + '/');
+  const html = await resposta.text();
+  const politicaHtml = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  const diretivas = (politica) => new Map(politica.split(';').filter((item) => item.trim()).map((item) => {
+    const [nome, ...origens] = item.trim().split(/\s+/);
+    return [nome, origens.sort()];
+  }));
+  const cabecalho = diretivas(resposta.headers.get('content-security-policy'));
+  for (const [nome, origens] of diretivas(politicaHtml)) {
+    assert.deepEqual(cabecalho.get(nome), origens, `Diretiva ${nome} diverge do HTML`);
+  }
+  assert.deepEqual(cabecalho.get('frame-ancestors'), ["'none'"]);
+});

@@ -44,7 +44,7 @@ Em código novo, prefira `html` ou `textContent` e `createElement` em vez de jun
 
 ## Política de segurança de conteúdo (CSP)
 
-O `index.html` define a CSP numa tag `<meta>`. Ela diz de onde a página pode carregar cada coisa:
+O `index.html` define a CSP numa tag `<meta>`. O servidor (`server/servidor.js`) envia as mesmas permissões no cabeçalho HTTP, acrescidas de `frame-ancestors 'none'`. As duas políticas são aplicadas pelo navegador; ambas precisam permitir os serviços usados pelo portal. O teste `tests/servidor.mjs` verifica essa correspondência. A política diz de onde a página pode carregar cada coisa:
 
 | Diretiva | Permitido | Motivo |
 | -------- | --------- | ------ |

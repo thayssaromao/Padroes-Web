@@ -67,10 +67,8 @@ interação e recuperação após falhas de parcial e de layout. Os relógios de
 do carrossel são acelerados somente no contexto de teste. Nenhum perfil pessoal
 ou serviço de mensagens externo é utilizado.
 
-A auditoria de 23/11/2026 e sua metodologia estão em
-[`docs/AUDITORIA_UI_UX.md`](../docs/AUDITORIA_UI_UX.md), com evidências resumidas
-no JSON associado. Axe foi usado temporariamente para a auditoria, sem nova
-dependência de execução do portal; a suíte acima usa apenas Playwright.
+A suíte de acessibilidade usa apenas Playwright, sem adicionar dependências
+à execução do portal.
 
 `configuracoes.cjs` verifica em Chromium e Firefox a criação, renomeação e exclusão
 de taxonomias, proteção de vínculos em uso, persistência e descarte de configurações,
