@@ -7,6 +7,7 @@
  */
 
 import {
+    abrirSubdialogo,
     criarDialogo,
     escaparHtml,
     html
@@ -26,33 +27,34 @@ function dialogo(titulo, corpo, acoes = "") {
     return criarDialogo(titulo, corpo, acoes);
 }
 
-function confirmar(titulo, mensagem, texto = "Confirmar") {
+function confirmar(titulo, mensagem, texto = "Confirmar", anterior) {
     return new Promise(function (resolver) {
-        const modal = dialogo(
-            titulo,
-            html`<p>${mensagem}</p>`,
-            html`${[
-                html`<button type="button" class="btn btn--secundario"`,
-                html` data-fechar-modal>Cancelar</button>`,
-                html`<button type="button" class="btn btn--primario"`,
-                html` data-confirmar>${texto}</button>`
-            ]}`
-        );
-        modal.classList.add("modal--pequeno");
-        modal.classList.remove("modal--medio");
-        if (texto === "Excluir" || texto === "Descartar") {
-            const botao = modal.querySelector("[data-confirmar]");
-            botao.classList.replace("btn--primario", "btn--perigo");
-        }
-        modal.addEventListener("close", function () {
-            resolver(modal.returnValue === "confirmado");
-        });
-        modal.querySelector("[data-confirmar]").addEventListener(
-            "click",
-            function () {
-                modal.close("confirmado");
+        function abrir() {
+            const modal = dialogo(
+                titulo,
+                html`<p>${mensagem}</p>`,
+                html`<button type="button" class="btn btn--secundario" data-fechar-modal>Cancelar</button>
+                    <button type="button" class="btn btn--primario" data-confirmar>${texto}</button>`
+            );
+            modal.classList.add("modal--pequeno");
+            modal.classList.remove("modal--medio");
+            if (texto === "Excluir" || texto === "Descartar") {
+                const botao = modal.querySelector("[data-confirmar]");
+                botao.classList.replace("btn--primario", "btn--perigo");
             }
-        );
+            modal.addEventListener("close", function () {
+                resolver(modal.returnValue === "salvo");
+            });
+            modal.querySelector("[data-confirmar]").addEventListener(
+                "click",
+                function () {
+                    modal.close("salvo");
+                }
+            );
+            return modal;
+        }
+        if (anterior) { abrirSubdialogo(anterior, abrir, {encerrarAoSalvar: true}); }
+        else { abrir(); }
     });
 }
 

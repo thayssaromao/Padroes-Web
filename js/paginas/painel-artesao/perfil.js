@@ -7,6 +7,9 @@
 
 import {
     criarChips,
+    criarDialogo,
+    escaparHtml,
+    html,
     mostrarAviso,
     prepararChips,
     prepararMultisselecao
@@ -217,6 +220,14 @@ async function montarPerfil(raiz) {
         campoWhatsapp.setCustomValidity(!campoWhatsapp.value
             || (numero.length >= 10 && numero.length <= 13)
             ? "" : "Informe um WhatsApp com DDD.");
+    });
+    raiz.querySelector("[data-previa-detalhes]").addEventListener("click", function () {
+        const dados = Object.fromEntries(new FormData(formulario));
+        criarDialogo("Prévia do perfil público",
+            html`<h3>${dados.nome}</h3><p>${dados.empreendimento}</p>
+            ${criarChips(seletorCategorias.obter())}${criarChips(seletorTecnicas.obter())}
+            <p>${dados.bio}</p><p>${dados.whatsapp} · ${dados.instagram}</p>
+            <p>A prévia inclui suas alterações ainda não salvas.</p>`);
     });
     preencher();
     prepararMultisselecao(raiz);

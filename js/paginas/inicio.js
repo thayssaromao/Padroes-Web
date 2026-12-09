@@ -1,3 +1,4 @@
+import {carregarConfiguracoes} from "../dados.js";
 /*jslint browser */
 /**
  * paginas/inicio.js — Home do portal (#/inicio).
@@ -60,7 +61,12 @@ function mostrarMensagem(lista, mensagem) {
  * @param {Array<object>} trabalhos
  */
 function renderizarDestaques(lista, trabalhos) {
-    const destaques = trabalhos.filter(function (trabalho) {
+    const ordenados = trabalhos.slice().sort(function (a, b) {
+        return carregarConfiguracoes().recentes
+            ? (Date.parse(b.publicadoEm) || 0) - (Date.parse(a.publicadoEm) || 0)
+            : a.titulo.localeCompare(b.titulo, "pt-BR");
+    });
+    const destaques = ordenados.filter(function (trabalho) {
         return trabalho.status === "publicado" && trabalho.destaque === true;
     }).slice(0, MAXIMO_DESTAQUES);
     if (destaques.length === 0) {
@@ -78,7 +84,12 @@ function renderizarDestaques(lista, trabalhos) {
  * @param {Array<object>} artesaos
  */
 function renderizarArtesaos(lista, artesaos) {
-    const ativos = artesaos.filter(function (artesao) {
+    const ordenados = artesaos.slice().sort(function (a, b) {
+        return carregarConfiguracoes().recentes
+            ? (Date.parse(b.cadastradoEm) || 0) - (Date.parse(a.cadastradoEm) || 0)
+            : a.nome.localeCompare(b.nome, "pt-BR");
+    });
+    const ativos = ordenados.filter(function (artesao) {
         return artesao.status === "ativo";
     }).slice(0, MAXIMO_ARTESAOS);
     if (ativos.length === 0) {

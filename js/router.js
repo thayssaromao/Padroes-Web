@@ -24,7 +24,7 @@ import {
     iniciarMenuPortal,
     montarPainel
 } from "./layout.js";
-import {carregarBanco, obterSessao, sessaoDemonstracao} from "./dados.js";
+import {carregarBanco, carregarPermissoes, obterSessao, sessaoDemonstracao} from "./dados.js";
 import {mostrarAviso, padronizarIcones, prepararAcoes} from "./componentes.js";
 import {abrirLogin} from "./paginas/login.js";
 
@@ -217,6 +217,19 @@ async function carregarPagina() {
     }
 
     conteudo.innerHTML = html;
+    if (rota.layout === "painel-artesao") {
+        const permissoes = carregarPermissoes(obterSessao().artesaoId);
+        const perfil = rota.caminho.endsWith("/meu-perfil");
+        if (!permissoes[perfil ? "perfil" : "trabalhos"]) {
+            const aviso = document.createElement("aside");
+            aviso.className = "aviso";
+            aviso.setAttribute("role", "status");
+            aviso.textContent = "O Liceu suspendeu sua permissão para "
+                + (perfil ? "editar o perfil." : "alterar trabalhos.")
+                + " Você pode consultar os dados. Entre em contato com a administração.";
+            conteudo.prepend(aviso);
+        }
+    }
     prepararAcoes(conteudo);
     conteudo.classList.remove("entrando");
     conteudo.getBoundingClientRect();

@@ -328,6 +328,230 @@ test("carrossel da Home usa as fotos padrão e só o Liceu salva de 1 a 6 fotos"
     assert.deepEqual(await dados.carregarCarrosselPadrao(), padrao);
 });
 
+test("taxonomias: criação, duplicatas, renomeação de vínculos e exclusão protegida", async () => {
+    limpar();
+    await entrarLiceu();
+    await dados.alterarTaxonomia("categorias", null, "Papelaria");
+    await assert.rejects(dados.alterarTaxonomia("categorias", null, "papelaria"), /Já existe/);
+    const antes = (await dados.carregarTrabalhos()).filter(x => x.categorias.includes("Decoração"));
+    await dados.alterarTaxonomia("categorias", "Decoração", "Arte decorativa");
+    const depois = await dados.carregarTrabalhos();
+    assert.ok(antes.length);
+    for (const item of antes) {
+        assert.ok(depois.find(x => x.id === item.id).categorias.includes("Arte decorativa"));
+        assert.ok(!depois.find(x => x.id === item.id).categorias.includes("Decoração"));
+    }
+    const perfil = await dados.buscarArtesao("ana-martins");
+    assert.ok(perfil.categorias.includes("Arte decorativa"));
+    const base = localStorage.getItem("liceu:base:v1");
+    await assert.rejects(dados.alterarTaxonomia("categorias", "Arte decorativa", null), /em uso/);
+    assert.equal(localStorage.getItem("liceu:base:v1"), base);
+    await dados.alterarTaxonomia("categorias", "Papelaria", null);
+    assert.ok(!(await dados.carregarCategorias()).categorias.includes("Papelaria"));
+    await dados.alterarTaxonomia("tecnicas", null, "Origami", "Dobradura manual de papel.");
+    assert.ok((await dados.carregarTecnicas()).some(x => x.nome === "Origami"));
+    await entrarArtesao();
+    await assert.rejects(dados.alterarTaxonomia("tecnicas", null, "Teste"), /autorizada/);
+});
+
+test("configurações: validação, persistência e destaque na aprovação", async () => {
+    limpar();
+    await entrarLiceu();
+    const padrao = dados.carregarConfiguracoes();
+    assert.throws(() => dados.salvarConfiguracoes({...padrao, email: "inválido"}), /válido/);
+    assert.throws(() => dados.salvarConfiguracoes({...padrao, instagram: "javascript:alert(1)"}), /Instagram/);
+    dados.salvarConfiguracoes({...padrao, nome: "Instituição teste", destaque: false, recentes: false});
+    assert.equal(dados.carregarConfiguracoes().nome, "Instituição teste");
+    await entrarArtesao();
+    assert.throws(() => dados.salvarConfiguracoes(padrao), /autorizada/);
+    const trabalho = await dados.salvarTrabalho(novo());
+    await entrarLiceu();
+    await dados.atualizarStatusTrabalho(trabalho.id, "publicado");
+    assert.equal((await dados.carregarTrabalhos()).find(x => x.id === trabalho.id).destaque, false);
+});
+
+test("permissões suspendem escritas do artesão sem conceder poderes administrativos", async () => {
+    limpar();
+    await entrarArtesao();
+    const trabalho = await dados.salvarTrabalho({...novo(), status: "rascunho"});
+    await entrarLiceu();
+    await dados.salvarPermissoes("ana-martins", {perfil: false, trabalhos: false});
+    await entrarArtesao();
+    await assert.rejects(dados.salvarTrabalho(novo()), /permissão/);
+    await assert.rejects(dados.excluirTrabalho(trabalho.id), /permissão/);
+    await assert.rejects(dados.salvarArtesao(await dados.buscarArtesao("ana-martins")), /permissão/);
+    await assert.rejects(dados.salvarPermissoes("ana-martins", {perfil: true, trabalhos: true}), /autorizada/);
+    await entrarLiceu();
+    await dados.salvarPermissoes("ana-martins", {perfil: true, trabalhos: true});
+    await entrarArtesao();
+    assert.ok(await dados.salvarTrabalho(novo()));
+});
+
+test("troca de senha administrativa invalida a antiga nos dois aliases e protege falhas", async () => {
+    limpar();
+    await entrarLiceu();
+    await assert.rejects(dados.alterarSenha("errada", "Nova123!", "Nova123!"), /atual incorreta/);
+    assert.equal(localStorage.getItem("liceu:base:v1"), null);
+    await dados.alterarSenha("liceu123", "Nova123!", "Nova123!");
+    assert.ok(dados.obterSessao());
+    dados.encerrarSessao();
+    await assert.rejects(entrarLiceu(), /inválidos/);
+    await assert.rejects(dados.autenticar("admin@liceu.mock", "admin123"), /inválidos/);
+    assert.equal((await dados.autenticar("liceu@exemplo.com", "Nova123!")).perfil, "painel-liceu");
+    assert.equal((await dados.autenticar("admin@liceu.mock", "Nova123!")).perfil, "painel-liceu");
+    assert.ok(!localStorage.getItem("liceu:base:v1").includes("Nova123!"));
+});
+
+test("artesão troca a própria senha e falha de armazenamento preserva a credencial", async () => {
+    limpar();
+    await entrarArtesao();
+    const gravar = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error("quota"); };
+    await assert.rejects(dados.alterarSenha("artesao123", "Nova123!", "Nova123!"), /Não foi possível salvar/);
+    localStorage.setItem = gravar;
+    await entrarArtesao();
+    await dados.alterarSenha("artesao123", "Nova123!", "Nova123!");
+    await assert.rejects(entrarArtesao(), /inválidos/);
+    assert.equal((await dados.autenticar("ana@exemplo.com", "Nova123!")).artesaoId, "ana-martins");
+});
+
+test("técnicas preservam descrições institucionais e edição acompanha a renomeação", async () => {
+    limpar();
+    const iniciais = await dados.carregarTecnicas();
+    assert.ok(iniciais.length);
+    assert.ok(iniciais.every(item => item.descricao.trim()));
+    const ceramica = iniciais.find(item => item.nome === "Cerâmica");
+    assert.match(ceramica.descricao, /argila/);
+    await entrarLiceu();
+    await assert.rejects(dados.alterarTaxonomia("tecnicas", null, "Origami", "   "), /descrição/);
+    await assert.rejects(dados.alterarTaxonomia("tecnicas", null, "Origami", "a".repeat(2001)), /descrição/);
+    const descricao = 'Dobradura de papel para criar figuras, sem cola ou corte.';
+    await dados.alterarTaxonomia("tecnicas", null, "Origami", descricao);
+    await dados.alterarTaxonomia("tecnicas", "Origami", "Dobradura em papel");
+    let tecnicas = await dados.carregarTecnicas();
+    assert.equal(tecnicas.find(item => item.nome === "Dobradura em papel").descricao, descricao);
+    assert.ok(!tecnicas.some(item => item.nome === "Origami"));
+    const nova = 'Modelagem manual em argila e queima em forno.';
+    await dados.alterarTaxonomia("tecnicas", "Cerâmica", "Cerâmica artística", nova);
+    tecnicas = await dados.carregarTecnicas();
+    const editada = tecnicas.find(item => item.nome === "Cerâmica artística");
+    assert.equal(editada.id, ceramica.id);
+    assert.deepEqual(editada.materiais, ceramica.materiais);
+    assert.equal(editada.descricao, nova);
+    assert.ok((await dados.buscarArtesao("ana-martins")).tecnicas.includes(editada.nome));
+    assert.ok((await dados.carregarTrabalhos()).some(item => item.tecnicas.includes(editada.nome)));
+    // Os consumidores recebem cópias, sem alterar o texto salvo em memória.
+    editada.descricao = "Alterada fora da camada de dados";
+    assert.equal((await dados.carregarTecnicas()).find(item => item.id === ceramica.id).descricao, nova);
+    const base = localStorage.getItem("liceu:base:v1");
+    await entrarArtesao();
+    await assert.rejects(dados.alterarTaxonomia("tecnicas", "Cerâmica artística", "Cerâmica artística", "Outra"), /autorizada/);
+    assert.equal(localStorage.getItem("liceu:base:v1"), base);
+});
+
+test("exclusão e falha de escrita não deixam descrições órfãs ou parciais", async () => {
+    limpar();
+    await entrarLiceu();
+    await dados.alterarTaxonomia("tecnicas", null, "Origami", "Dobradura de papel.");
+    const base = localStorage.getItem("liceu:base:v1");
+    const gravar = localStorage.setItem;
+    try {
+        localStorage.setItem = () => { throw new Error("quota"); };
+        await assert.rejects(dados.alterarTaxonomia("tecnicas", "Origami", "Papel dobrado", "Nova descrição."), /Não foi possível salvar/);
+    } finally { localStorage.setItem = gravar; }
+    assert.equal(localStorage.getItem("liceu:base:v1"), base);
+    await dados.alterarTaxonomia("tecnicas", "Origami", null);
+    assert.ok(!(await dados.carregarTecnicas()).some(item => item.nome === "Origami"));
+    await dados.alterarTaxonomia("tecnicas", null, "Origami", "Outra descrição para o novo registro.");
+    assert.equal((await dados.carregarTecnicas()).find(item => item.nome === "Origami").descricao, "Outra descrição para o novo registro.");
+});
+
+test("status de usuários valida valores e permite desativar e reativar sem perder o cadastro", async () => {
+    limpar();
+    await entrarLiceu();
+    const ana = await dados.buscarArtesao("ana-martins");
+    await assert.rejects(dados.salvarArtesao({...ana, status:"publicado"}), /status de conta válido/);
+    await dados.salvarArtesao({...ana, status:"inativo"});
+    await assert.rejects(entrarArtesao(), /inativa/);
+    await entrarLiceu();
+    const inativa = await dados.buscarArtesao(ana.id);
+    assert.equal(inativa.status, "inativo");
+    assert.deepEqual(inativa.tecnicas, ana.tecnicas);
+    assert.deepEqual(inativa.categorias, ana.categorias);
+    await dados.salvarArtesao({...inativa, status:"ativo"});
+    assert.equal((await entrarArtesao()).artesaoId, ana.id);
+    // O próprio usuário não consegue alterar o status concedido pelo Liceu.
+    await dados.salvarArtesao({...ana, status:"inativo"});
+    assert.equal((await dados.buscarArtesao(ana.id)).status, "ativo");
+});
+
+test("excluir cadastro encerra login e sessão e retira perfil e trabalhos sem restaurar por edição", async () => {
+    limpar();
+    const sessao = await entrarArtesao();
+    const rascunho = await dados.salvarTrabalho({...novo(), status:"rascunho"});
+    await assert.rejects(dados.excluirCadastroArtesao(sessao.artesaoId, "liceu123"), /autorizada/);
+    await entrarLiceu();
+    const ana = await dados.buscarArtesao(sessao.artesaoId);
+    await dados.salvarArtesao({...ana, senha:"Temporaria123!"});
+    const antes = localStorage.getItem("liceu:base:v1");
+    await assert.rejects(dados.excluirCadastroArtesao(ana.id, "errada"), /Senha do administrador/);
+    assert.equal(localStorage.getItem("liceu:base:v1"), antes);
+    await dados.excluirCadastroArtesao(ana.id, "liceu123");
+    assert.equal(await dados.buscarArtesao(ana.id), undefined);
+    assert.ok(!(await dados.carregarTrabalhos()).some(item => item.artesaoId === ana.id));
+    assert.equal((await dados.trabalhosDoArtesao(ana.id)).length, 0);
+    const persistida = JSON.parse(localStorage.getItem("liceu:base:v1"));
+    assert.equal(persistida.credenciais[ana.id], undefined);
+    assert.ok(persistida.trabalhos.find(item => item.id === rascunho.id).excluido);
+    await assert.rejects(dados.salvarArtesao({...ana, status:"ativo"}), /excluído/);
+    await assert.rejects(dados.salvarTrabalho(novo()), /cadastro excluído/);
+    await assert.rejects(dados.autenticar(ana.email, "Temporaria123!"), /inválidos/);
+    dados.salvarSessao(sessao, false);
+    assert.equal(dados.obterSessao(), null);
+});
+
+test("falha de armazenamento na exclusão preserva conta, credenciais e trabalhos", async () => {
+    limpar();
+    await entrarLiceu();
+    const ana = await dados.buscarArtesao("ana-martins");
+    await dados.salvarArtesao({...ana, senha:"Temporaria123!"});
+    const antes = localStorage.getItem("liceu:base:v1");
+    const gravar = localStorage.setItem;
+    try {
+        localStorage.setItem = () => { throw new Error("quota"); };
+        await assert.rejects(dados.excluirCadastroArtesao(ana.id, "liceu123"), /Não foi possível salvar/);
+    } finally { localStorage.setItem = gravar; }
+    assert.equal(localStorage.getItem("liceu:base:v1"), antes);
+    assert.equal((await dados.autenticar(ana.email, "Temporaria123!")).artesaoId, ana.id);
+});
+
+test("compatibilidade legada não recria o acesso de um cadastro excluído", async () => {
+    limpar();
+    localStorage.setItem("liceu:usuarios", JSON.stringify([
+        {artesaoId:"ana-martins", email:"ana@exemplo.com", senha:"Legada123!"}
+    ]));
+    await entrarLiceu();
+    await dados.excluirCadastroArtesao("ana-martins", "liceu123");
+    await dados.carregarArtesaos();
+    await dados.carregarTrabalhos();
+    assert.equal(JSON.parse(localStorage.getItem("liceu:base:v1")).credenciais["ana-martins"], undefined);
+    await assert.rejects(dados.autenticar("ana@exemplo.com", "Legada123!"), /inválidos/);
+});
+
+test("exclusão exige a senha atual do administrador e rejeita senhas anteriores sem alterar o cadastro", async () => {
+    limpar();
+    await entrarLiceu();
+    await dados.alterarSenha("liceu123", "Admin123!", "Admin123!");
+    const antes = localStorage.getItem("liceu:base:v1");
+    for (const senha of [undefined, "", "liceu123", "admin123", "ana@exemplo.com"]) {
+        await assert.rejects(dados.excluirCadastroArtesao("ana-martins", senha), /Senha do administrador incorreta/);
+        assert.equal(localStorage.getItem("liceu:base:v1"), antes);
+    }
+    await dados.excluirCadastroArtesao("ana-martins", "Admin123!");
+    assert.equal(await dados.buscarArtesao("ana-martins"), undefined);
+    assert.ok(!localStorage.getItem("liceu:base:v1").includes("Admin123!"));
+});
+
 test("sessão escrita à mão no navegador não dá acesso", async () => {
     limpar();
     localStorage.setItem("liceu:sessao", JSON.stringify({perfil: "painel-liceu"}));

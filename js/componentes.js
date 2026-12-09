@@ -18,6 +18,7 @@ const STATUS = Object.freeze({
 
 const INTERVALO_CARROSSEL = 6000;
 const senhasPreparadas = new WeakSet();
+const dialogosSuspensos = new WeakSet();
 const modaisPreparados = new WeakSet();
 let numeroDialogo = 0;
 
@@ -721,10 +722,88 @@ function criarDialogo(titulo, corpo, acoes = "", opcoes = {}) {
     prepararMultisselecao(modal);
     prepararAcoes(modal);
     modal.addEventListener("close", function () {
-        modal.remove();
+        if (!dialogosSuspensos.has(modal)) { modal.remove(); }
     });
     abrirModal(id);
     return modal;
+}
+
+/** Seta explícita para retornar a uma etapa anterior do mesmo fluxo. */
+function adicionarVoltarDialogo(modal, voltar) {
+    let botao = modal.querySelector("[data-voltar-dialogo]");
+    if (!botao) {
+        botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "btn btn--suave modal__voltar";
+        botao.dataset.voltarDialogo = "";
+        botao.innerHTML = icone("lucide:arrow-left") + "Voltar";
+        modal.querySelector(".modal__titulo").before(botao);
+    }
+    botao.onclick = function () {
+        if (!modal.querySelector('[type="submit"]:disabled, [data-confirmar]:disabled')) { voltar(); }
+    };
+    return botao;
+}
+
+/** Suspende o pai sem descartá-lo; voltar restaura DOM, rolagem e foco. */
+async function abrirSubdialogo(anterior, abrir, opcoes = {}) {
+    const foco = document.activeElement;
+    const atributosFoco = ["data-editar", "data-excluir", "data-adicionar", "data-alterar-status", "data-senha"].filter(function (atributo) {
+        return foco?.hasAttribute(atributo);
+    }).map(function (atributo) {
+        return "[" + atributo + '="' + CSS.escape(foco.getAttribute(atributo)) + '"]';
+    }).join("");
+    const posicoes = [anterior, ...anterior.querySelectorAll(
+        ".modal__corpo, .gestao-taxonomias__painel"
+    )].map(function (elemento) {
+        return {elemento, top: elemento.scrollTop, left: elemento.scrollLeft};
+    });
+    if (!anterior.open) { return; }
+    dialogosSuspensos.add(anterior);
+    const fechado = new Promise(function (resolver) {
+        anterior.addEventListener("close", resolver, {once: true});
+    });
+    anterior.close("suspenso");
+    await fechado;
+    let proximo;
+    try {
+        proximo = await abrir();
+        if (!proximo) { throw new Error("Não foi possível abrir a próxima etapa."); }
+    } catch (erro) {
+        dialogosSuspensos.delete(anterior);
+        if (anterior.isConnected) { anterior.returnValue = ""; anterior.showModal(); }
+        mostrarAviso(erro.message);
+        return;
+    }
+    adicionarVoltarDialogo(proximo, function () { proximo.close("voltar"); });
+    proximo.addEventListener("close", async function () {
+        if (dialogosSuspensos.has(proximo)) { return; }
+        dialogosSuspensos.delete(anterior);
+        if (!anterior.isConnected) { return; }
+        if (proximo.returnValue === "salvo" && opcoes.encerrarAoSalvar) {
+            anterior.remove();
+            (document.querySelector("[data-busca]") || document.getElementById("conteudo"))?.focus({preventScroll: true});
+            return;
+        }
+        try {
+            if (proximo.returnValue === "salvo" && opcoes.aoRetornar) {
+                await opcoes.aoRetornar();
+            }
+        } catch (erro) { mostrarAviso(erro.message); }
+        if (!anterior.isConnected) { return; }
+        anterior.returnValue = "";
+        anterior.showModal();
+        requestAnimationFrame(function () {
+            posicoes.forEach(function (item) {
+                item.elemento.scrollTop = item.top;
+                item.elemento.scrollLeft = item.left;
+            });
+            const alvo = foco?.isConnected && anterior.contains(foco) ? foco
+                : atributosFoco ? anterior.querySelector(atributosFoco) : null;
+            alvo?.focus({preventScroll: true});
+        });
+    });
+    return proximo;
 }
 
 /**
@@ -858,6 +937,8 @@ function prepararMultisselecao(raiz) {
 }
 
 export {
+    abrirSubdialogo,
+    adicionarVoltarDialogo,
     STATUS,
     abrirModal,
     conteudoAcao,
