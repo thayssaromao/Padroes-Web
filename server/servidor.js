@@ -79,18 +79,19 @@ const TIPOS = {
 /*
 Cabeçalhos de proteção enviados em todas as respostas.
 
-- CSP: o navegador só roda scripts deste site e não deixa a página ser
-  aberta dentro de um iframe de outro site (clickjacking).
+- CSP: permite os recursos do site e os serviços externos usados pelo portal,
+  e impede abertura dentro de um iframe de outro site (clickjacking).
 - nosniff: o navegador respeita o Content-Type e não "adivinha" o tipo.
 - HSTS: depois da primeira visita por HTTPS, o navegador não usa mais HTTP.
 */
 const POLITICA_CONTEUDO = [
   "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data:",
-  "connect-src 'self'",
-  "font-src 'self'",
+  "connect-src 'self' https://api.web3forms.com https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com",
+  "font-src https://fonts.gstatic.com",
+  "frame-src https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
