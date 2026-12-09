@@ -475,6 +475,17 @@
     min-width: 0;
 }
 
+.gestao-taxonomias__barra > .btn {
+    min-height: var(--alvo-acao);
+}
+
+.gestao-taxonomias__cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-2) var(--espaco-3);
+}
+
 .gestao-taxonomias__lista {
     display: grid;
     gap: var(--espaco-3);
