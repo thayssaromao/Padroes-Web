@@ -79,6 +79,15 @@ preservados. O estado fica em memória durante a navegação; senhas não são c
 para armazenamento. Uma confirmação bem-sucedida atualiza os dados antes do retorno.
 A exclusão concluída encerra o fluxo do cadastro removido.
 
+### Edição de conteúdo editorial
+
+“Conteúdos do portal” reutiliza cabeçalhos, campos, blocos de formulário, botões e
+paginação existentes. A seleção de página e a busca ficam lado a lado a partir de
+600 px e empilhadas em telas menores. Campos são apresentados em grupos de oito,
+com rótulos descritivos, restauração individual e prévia de imagem. Textos são
+editados como texto simples; o editor não oferece HTML ou alterações de estilos.
+Fotos podem ser enviadas ou substituídas por URL. A prévia preserva proporções.
+
 ## 1. Regras da disciplina (não negociáveis)
 
 | Regra | Como cumprimos |

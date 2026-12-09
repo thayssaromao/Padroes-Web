@@ -1,0 +1,52 @@
+/* Conteúdo editorial: componentes do design system e prévias de mídia. */
+.editor-conteudos {
+    display: grid;
+    gap: var(--espaco-5);
+}
+
+.editor-conteudos__filtros {
+    display: grid;
+    gap: var(--espaco-4);
+}
+
+.editor-conteudos__lista {
+    display: grid;
+    gap: var(--espaco-4);
+}
+
+.editor-conteudos__campo {
+    display: grid;
+    gap: var(--espaco-3);
+    min-width: 0;
+}
+
+.editor-conteudos__previa {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-pequeno);
+    background-color: var(--cor-superficie-forte);
+}
+
+.editor-conteudos__rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-4);
+}
+
+.sobre-imagem {
+    background-size: cover;
+    background-position: center;
+}
+
+@media (min-width: 600px) {
+    .editor-conteudos__filtros {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: end;
+    }
+}
