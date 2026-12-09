@@ -55,7 +55,42 @@
         gap: var(--espaco-8);
     }
 
+    .sobre-imagem {
+        aspect-ratio: 5 / 3;
+    }
+
     .sobre-equipe {
         grid-template-columns: repeat(5, 1fr);
+    }
+}
+
+/* Card de integrante clicável (link para LinkedIn/GitHub) */
+.sobre-membro__link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--raio-card);
+}
+
+.sobre-membro__link:hover .sobre-membro,
+.sobre-membro__link:focus-visible .sobre-membro {
+    box-shadow: var(--sombra-elevada);
+}
+
+/* Animação de hover: leve aumento e rotação do card */
+.sobre-membro {
+    transition: transform var(--transicao), box-shadow var(--transicao);
+}
+
+.sobre-membro__link:hover .sobre-membro,
+.sobre-membro__link:focus-visible .sobre-membro {
+    transform: scale(1.05) rotate(-2deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sobre-membro__link:hover .sobre-membro,
+    .sobre-membro__link:focus-visible .sobre-membro {
+        transform: none;
     }
 }

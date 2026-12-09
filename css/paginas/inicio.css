@@ -45,6 +45,13 @@
     }
 }
 
+/* Fotos do carrossel da Home são recortadas em 4:3 no painel do Liceu;
+   mantém a proporção em todas as telas (sobrepõe o 16:7 do componente). */
+.inicio-hero .carrossel__slide img,
+.previa-inicio .carrossel__slide img {
+    aspect-ratio: 4 / 3;
+}
+
 /* Superfícies editoriais aprovadas; a marca tricolor permanece na casca. */
 .inicio-hero {
     background-color: var(--cor-editorial);

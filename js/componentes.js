@@ -9,6 +9,7 @@ const STATUS = Object.freeze({
     "ativo": {icone: "lucide:circle-check", texto: "Ativo"},
     "em-analise": {icone: "lucide:clock", texto: "Em análise"},
     "inativo": {icone: "lucide:circle-x", texto: "Inativo"},
+    "oculto": {icone: "lucide:eye-off", texto: "Oculto pelo Liceu"},
     "publicado": {icone: "lucide:circle-check", texto: "Publicado"},
     "rascunho": {icone: "lucide:file-text", texto: "Rascunho"},
     "reenviado": {icone: "lucide:refresh-cw", texto: "Reenviado"},
@@ -17,6 +18,8 @@ const STATUS = Object.freeze({
 
 const INTERVALO_CARROSSEL = 6000;
 const senhasPreparadas = new WeakSet();
+const modaisPreparados = new WeakSet();
+let numeroDialogo = 0;
 
 // Compatibilidade das páginas antigas com os ícones aprovados no design system.
 const ICONES_PADRAO = Object.freeze({
@@ -284,7 +287,7 @@ function criarChips(itens) {
 
 /**
  * Card de produto/trabalho (§5.5).
- * @param {object} trabalho registro de data/trabalhos.json
+ * @param {object} trabalho registro de data/banco.json (trabalhos)
  * @param {object} [opcoes]
  * @param {boolean} [opcoes.favorito=true] mostra o botão de favorito
  * @param {boolean} [opcoes.status=false] mostra o badge de status
@@ -293,7 +296,8 @@ function criarChips(itens) {
  * @returns {string}
  */
 function criarCardProduto(trabalho, opcoes = {}) {
-    const href = opcoes.href ?? "#/produtos";
+    const href = opcoes.href ?? "#/produto?id="
+        + encodeURIComponent(trabalho.id);
     const favorito = (
         opcoes.favorito === false
         ? ""
@@ -334,7 +338,7 @@ function criarCardProduto(trabalho, opcoes = {}) {
 
 /**
  * Card de técnica da página Saberes (§5.5).
- * @param {object} tecnica registro de data/tecnicas.json
+ * @param {object} tecnica registro de data/banco.json (tecnicas)
  * @param {object} [opcoes]
  * @param {boolean} [opcoes.favoritado=false] estado inicial do favorito
  * @returns {string}
@@ -411,11 +415,13 @@ function criarPaginacao(atual, total) {
         "<ul class=\"paginacao__lista\">"
         + "<li><button type=\"button\" class=\"paginacao__botao "
         + `paginacao__botao--seta" data-pagina="${anterior}"`
+        + (atual <= 1 ? " disabled" : "")
         + " aria-label=\"Página anterior\">" + icone("lucide:chevron-left")
         + "</button></li>"
         + numeros
         + "<li><button type=\"button\" class=\"paginacao__botao "
         + `paginacao__botao--seta" data-pagina="${proxima}"`
+        + (atual >= total ? " disabled" : "")
         + " aria-label=\"Próxima página\">" + icone("lucide:chevron-right")
         + "</button></li></ul>"
     );
@@ -515,6 +521,51 @@ function iniciarCarrossel(carrossel) {
     }
 }
 
+/**
+ * Marcação do carrossel (§5.7) a partir de uma lista de fotos 4:3.
+ * Descrição vazia torna a imagem decorativa; o slide mantém "n de total".
+ * @param {Array<{src: string, alt: string}>} fotos
+ * @param {string} rotulo nome acessível do carrossel
+ * @returns {string}
+ */
+function criarCarrossel(fotos, rotulo) {
+    const total = fotos.length;
+    const oculto = total > 1 ? "" : " hidden";
+    const slides = fotos.map(function (foto, indice) {
+        return (
+            "<li class=\"carrossel__slide\" aria-roledescription=\"slide\""
+            + " aria-label=\"" + (indice + 1) + " de " + total + "\">"
+            + "<img src=\"" + escaparHtml(foto.src) + "\" alt=\""
+            + escaparHtml(foto.alt || "") + "\" width=\"1200\" height=\"900\""
+            + (indice === 0 ? "" : " loading=\"lazy\"") + "></li>"
+        );
+    }).join("");
+    const pontos = fotos.map(function (ignore, indice) {
+        return (
+            "<button type=\"button\" class=\"carrossel__ponto\""
+            + " aria-label=\"Ir para slide " + (indice + 1) + "\""
+            + (indice === 0 ? " aria-current=\"true\"" : "") + "></button>"
+        );
+    }).join("");
+    return (
+        "<section class=\"carrossel\" aria-roledescription=\"carrossel\""
+        + " aria-label=\"" + escaparHtml(rotulo) + "\">"
+        + "<div class=\"carrossel__janela\"><ul class=\"carrossel__trilho\">"
+        + slides + "</ul></div>"
+        + "<button type=\"button\" class=\"btn btn--icone carrossel__seta"
+        + " carrossel__seta--anterior\" aria-label=\"Slide anterior\""
+        + oculto + ">"
+        + icone("lucide:chevron-left") + "</button>"
+        + "<button type=\"button\" class=\"btn btn--icone carrossel__seta"
+        + " carrossel__seta--proxima\" aria-label=\"Próximo slide\""
+        + oculto + ">"
+        + icone("lucide:chevron-right") + "</button>"
+        + "<div class=\"carrossel__indicadores\"" + oculto + ">"
+        + pontos + "</div>"
+        + "</section>"
+    );
+}
+
 // ===== Modais (§8) =====
 
 /** @param {string} id id do <dialog> */
@@ -540,6 +591,10 @@ function fecharModal(id) {
  */
 function prepararModais(raiz) {
     raiz.querySelectorAll("dialog.modal").forEach(function (modal) {
+        if (modaisPreparados.has(modal)) {
+            return;
+        }
+        modaisPreparados.add(modal);
         modal.querySelectorAll(
             ".modal__fechar, [data-fechar-modal]"
         ).forEach(function (botao) {
@@ -563,6 +618,35 @@ function prepararModais(raiz) {
             }
         });
     });
+}
+
+/** Cria conteúdo variável na anatomia compartilhada dos modais. */
+function criarDialogo(titulo, corpo, acoes = "", opcoes = {}) {
+    const raiz = opcoes.raiz || document.getElementById("conteudo");
+    const modal = document.createElement("dialog");
+    numeroDialogo += 1;
+    const id = "dialogo-" + numeroDialogo;
+    modal.id = id;
+    modal.className = "modal modal--" + (opcoes.tamanho || "medio");
+    modal.setAttribute("aria-labelledby", id + "-titulo");
+    modal.innerHTML = (
+        "<button type=\"button\" class=\"modal__fechar\""
+        + " aria-label=\"Fechar\">" + icone("lucide:circle-x")
+        + "</button><h2 class=\"modal__titulo\" id=\"" + id + "-titulo\">"
+        + escaparHtml(titulo) + "</h2><div class=\"modal__corpo\">"
+        + corpo + "</div>"
+        + (acoes ? "<div class=\"modal__acoes\">" + acoes + "</div>" : "")
+    );
+    raiz.append(modal);
+    prepararModais(raiz);
+    prepararCamposSenha(modal);
+    prepararMultisselecao(modal);
+    prepararAcoes(modal);
+    modal.addEventListener("close", function () {
+        modal.remove();
+    });
+    abrirModal(id);
+    return modal;
 }
 
 /**
@@ -703,8 +787,10 @@ export {
     criarCardEstatistica,
     criarCardProduto,
     criarCardTecnica,
+    criarCarrossel,
     criarChips,
     criarDetalhesTrabalho,
+    criarDialogo,
     criarPaginacao,
     criarStatus,
     escaparHtml,

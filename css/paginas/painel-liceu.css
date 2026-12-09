@@ -622,3 +622,209 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+/* ----- Carrossel da Home ----- */
+.liceu-carrossel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-5);
+}
+
+.liceu-carrossel__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-4);
+}
+
+.carrossel-fotos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-3);
+    margin-top: var(--espaco-4);
+    padding: 0;
+    list-style: none;
+}
+
+.carrossel-foto {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-3);
+    padding: var(--espaco-3);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-medio);
+    background-color: var(--cor-superficie-card);
+}
+
+.carrossel-foto__miniatura {
+    width: 100%;
+    max-width: 160px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--raio-pequeno);
+}
+
+.carrossel-foto__campos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-2);
+    min-width: 0;
+}
+
+.carrossel-foto__titulo {
+    font-weight: var(--peso-semi);
+}
+
+.carrossel-foto__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-1);
+}
+
+.carrossel-fotos__rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-3) var(--espaco-4);
+    margin-top: var(--espaco-4);
+}
+
+.carrossel-fotos__rodape .btn--link {
+    margin-left: auto;
+}
+
+@media (min-width: 600px) {
+    .carrossel-foto {
+        grid-template-columns: 120px minmax(0, 1fr);
+        grid-template-areas:
+            "miniatura campos"
+            "miniatura acoes";
+        align-items: start;
+    }
+
+    .carrossel-foto__miniatura {
+        grid-area: miniatura;
+    }
+
+    .carrossel-foto__campos {
+        grid-area: campos;
+    }
+
+    .carrossel-foto__acoes {
+        grid-area: acoes;
+    }
+}
+
+/* Pré-visualização: miniatura do topo da Home (mesma composição do hero). */
+.previa-inicio__card {
+    padding: var(--espaco-4);
+    background-color: var(--cor-editorial);
+}
+
+.previa-inicio__hero {
+    display: grid;
+    gap: var(--espaco-4);
+    align-items: center;
+}
+
+.previa-inicio__texto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2);
+}
+
+.previa-inicio__titulo {
+    flex-basis: 100%;
+    font-size: var(--fonte-h3);
+    font-weight: var(--peso-titulo);
+    letter-spacing: var(--espacamento-titulo);
+}
+
+.previa-inicio__apoio {
+    flex-basis: 100%;
+    font-size: var(--fonte-mini);
+}
+
+/* Botões da Home representados como formas, sem ação na prévia. */
+.previa-inicio__botao {
+    width: calc(2 * var(--espaco-7));
+    height: var(--espaco-4);
+    border-radius: var(--raio-pequeno);
+    background-color: var(--cor-primaria);
+}
+
+.previa-inicio__botao--secundario {
+    border: 1px solid var(--cor-borda-controle);
+    background-color: var(--cor-secundaria);
+}
+
+.previa-inicio__vazio {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border: 1px dashed var(--cor-borda-controle);
+    border-radius: var(--raio-medio);
+    color: var(--cor-texto-suave);
+    font-size: var(--fonte-pequena);
+    text-align: center;
+}
+
+@media (min-width: 600px) {
+    .previa-inicio__hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .liceu-carrossel {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .previa-inicio {
+        position: sticky;
+        top: calc(var(--altura-barra) + var(--espaco-5));
+    }
+}
+
+/* ----- Carrossel da Home: modal de recorte 4:3 ----- */
+.recorte {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    margin-top: var(--espaco-4);
+    border: 2px solid var(--cor-borda-controle);
+    border-radius: var(--raio-medio);
+    background-color: var(--cor-superficie-forte);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.recorte--arrastando {
+    cursor: grabbing;
+}
+
+.recorte:focus-visible {
+    outline: 3px solid var(--cor-foco);
+    outline-offset: 2px;
+}
+
+.recorte__imagem {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    height: auto;
+    background-color: transparent;
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+.recorte__zoom {
+    margin-top: var(--espaco-4);
+}
+
+.recorte__zoom input {
+    width: 100%;
+    accent-color: var(--cor-primaria);
+}
