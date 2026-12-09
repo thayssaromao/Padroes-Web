@@ -1,5 +1,5 @@
 /*jslint browser */
-import {carregarCategorias} from "../dados.js";
+import {carregarCategorias, carregarConfiguracoes, carregarTecnicas} from "../dados.js";
 import {
     abrirModal,
     criarPaginacao,
@@ -15,16 +15,6 @@ import {
     parametrosPublicos
 } from "./publico.js";
 
-const DESCRICOES = Object.freeze({
-    "Bordado": "Desenhos e texturas criados com pontos e linhas sobre tecido.",
-    "Cerâmica": "Peças modeladas em argila que passam por secagem e queima.",
-    "Cestaria": "Trançados manuais que dão forma a cestos e outros objetos.",
-    "Crochê": "Laçadas de fios entrelaçadas com agulha, formando tecidos e peças.",
-    "Fibras naturais": "Trabalho manual com fibras de origem vegetal.",
-    "Macramê": "Nós feitos à mão com fios e cordões para criar tramas.",
-    "Madeira": "Objetos e esculturas feitos pelo trabalho manual da madeira.",
-    "Patchwork": "Composição de peças por meio da união de retalhos de tecido."
-});
 const POR_PAGINA = 8;
 
 async function iniciarSaberes(raiz) {
@@ -34,16 +24,19 @@ async function iniciarSaberes(raiz) {
     const chips = raiz.querySelector("#saberes-chips");
     const busca = raiz.querySelector("#saberes-busca");
     const ordem = raiz.querySelector("#saberes-ordem");
+    ordem.value = carregarConfiguracoes().recentes ? "recentes" : "nome";
     const paginacao = raiz.querySelector("#saberes-paginacao");
     const categoria = raiz.querySelector("#saberes-categoria");
     let tecnica = parametrosPublicos().get("tecnica") || "";
     let filtroCategoria = "";
     let pagina = 1;
     let tecnicas = [];
+    let detalhes = [];
     let trabalhos = [];
 
     function descricao(nome) {
-        return DESCRICOES[nome] || "Conheça os trabalhos deste ofício artesanal.";
+        return detalhes.find(function (item) { return item.nome === nome; })?.descricao
+            || "Descrição ainda não cadastrada pelo Liceu.";
     }
 
     function trabalhosTecnica(nome) {
@@ -196,12 +189,13 @@ async function iniciarSaberes(raiz) {
     });
     try {
         const resultado = await Promise.all([
-            carregarCategorias(), carregarVitrine()
+            carregarCategorias(), carregarVitrine(), carregarTecnicas()
         ]);
         if (!marco.isConnected) {
             return;
         }
         tecnicas = resultado[0].tecnicas;
+        detalhes = resultado[2];
         trabalhos = resultado[1].trabalhos;
         if (!tecnicas.includes(tecnica)) {
             tecnica = "";

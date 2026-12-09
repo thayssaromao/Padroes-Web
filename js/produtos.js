@@ -1,5 +1,5 @@
 /*jslint browser */
-import {carregarCategorias} from "./dados.js";
+import {carregarCategorias, carregarConfiguracoes} from "./dados.js";
 import {criarPaginacao, escaparHtml, prepararAcoes} from "./componentes.js";
 import {
     carregarVitrine,
@@ -19,6 +19,10 @@ async function inicializarProdutos(raiz) {
     const contador = raiz.querySelector("#contadorResultados");
     const busca = raiz.querySelector("#inputBusca");
     const ordem = raiz.querySelector("#selectOrdenacao");
+    if (!carregarConfiguracoes().recentes) {
+        ordem.insertAdjacentHTML("afterbegin", '<option value="nome">Nome A–Z</option>');
+        ordem.value = "nome";
+    }
     const paginacao = raiz.querySelector("#paginacaoCatalogo");
     const pilulas = raiz.querySelector("#pilulasCategoria");
     const botaoFavoritos = raiz.querySelector("#btnSomenteFavoritos");
@@ -85,6 +89,7 @@ async function inicializarProdutos(raiz) {
                 })) && passaPreco;
         });
         lista.sort(function (a, b) {
+            if (ordem.value === "nome") { return a.titulo.localeCompare(b.titulo, "pt-BR"); }
             if (ordem.value !== "recentes") {
                 if (a.preco === null) {
                     return b.preco === null ? 0 : 1;
