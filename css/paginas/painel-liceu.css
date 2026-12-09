@@ -440,6 +440,24 @@
     flex: 1 1 12rem;
 }
 
+.modal--gestao-taxonomias[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal--gestao-taxonomias .modal__corpo {
+    min-height: 0;
+    overflow-y: auto;
+    padding-inline: var(--espaco-1);
+    scrollbar-gutter: stable;
+}
+
+.modal--gestao-taxonomias .modal__acoes {
+    flex-shrink: 0;
+    margin-top: var(--espaco-4);
+}
+
 .gestao-taxonomias {
     display: grid;
     gap: var(--espaco-4);
