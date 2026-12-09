@@ -60,8 +60,6 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
   enquanto o corpo pode rolar, respeitando a altura disponível.
   A busca e o botão Adicionar compartilham altura mínima de 44 px e borda inferior
   alinhada; o rótulo da busca fica acima dessa linha de controles.
-  Cada item mostra o badge Ativo/Inativo junto ao nome e uma ação explícita
-  Ativar/Desativar, usando os ícones `circle-check`/`circle-x` existentes.
   Editar e excluir ficam alinhados à direita em telas a partir de 600 px;
   em telas menores, as ações ocupam uma linha abaixo do conteúdo.
 - Linhas usam bordas, raios, superfícies e espaçamentos existentes, sem nova paleta.
