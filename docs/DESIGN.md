@@ -49,6 +49,20 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
 - Alterações desta rodada são exclusivamente visuais. Não remover rótulos,
   pausa de carrossel, atalho ao conteúdo, foco, guardas ou recuperação de rede.
 
+### Gestão de categorias e técnicas
+
+- O resumo de configurações usa `.taxonomias-resumo` e um `.taxonomia-grupo`
+  por lista: título e contagem, explicação, chips e ações contextuais.
+  Os grupos têm intervalo de 24 px e divisória; textos e chips têm respiro de 16 px.
+- Os diálogos usam `.gestao-taxonomias`: busca rotulada, atalho para adicionar,
+  contagem de resultados e itens com nome, descrição (nas técnicas) e ações.
+  Editar e excluir ficam alinhados à direita em telas a partir de 600 px;
+  em telas menores, as ações ocupam uma linha abaixo do conteúdo.
+- Linhas usam bordas, raios, superfícies e espaçamentos existentes, sem nova paleta.
+  Exclusão usa `--cor-erro` com rótulo explícito; alvos têm ao menos 44 px.
+  Nomes e descrições longos quebram linha, e a busca tem estado vazio.
+- Ícones das ações reutilizam `plus`, `list`, `pencil` e `trash-2` de Lucide.
+
 ## 1. Regras da disciplina (não negociáveis)
 
 | Regra | Como cumprimos |
