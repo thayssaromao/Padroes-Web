@@ -56,6 +56,8 @@ Guia visual e técnico do projeto. Vale para **quem escreve código** e para **q
   Os grupos têm intervalo de 24 px e divisória; textos e chips têm respiro de 16 px.
 - Os diálogos usam `.gestao-taxonomias`: busca rotulada, atalho para adicionar,
   contagem de resultados e itens com nome, descrição (nas técnicas) e ações.
+  A variante `.modal--gestao-taxonomias` mantém título e conclusão visíveis
+  enquanto o corpo pode rolar, respeitando a altura disponível.
   Editar e excluir ficam alinhados à direita em telas a partir de 600 px;
   em telas menores, as ações ocupam uma linha abaixo do conteúdo.
 - Linhas usam bordas, raios, superfícies e espaçamentos existentes, sem nova paleta.
